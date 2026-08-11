@@ -1,0 +1,318 @@
+/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * File Name          : freertos.c
+  * Description        : Code for freertos applications
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+
+/* Includes ------------------------------------------------------------------*/
+#include "FreeRTOS.h"
+#include "task.h"
+#include "main.h"
+#include "cmsis_os.h"
+
+/* Private includes ----------------------------------------------------------*/
+/* USER CODE BEGIN Includes */
+
+#include "usbd_cdc_if.h"
+#include "usart.h"
+#include <stdio.h>
+#include <string.h>
+#include "modbus_slave.h"
+
+/* USER CODE END Includes */
+
+/* Private typedef -----------------------------------------------------------*/
+typedef StaticTask_t osStaticThreadDef_t;
+/* USER CODE BEGIN PTD */
+typedef struct
+{
+  float setpoint;
+  float current_y;
+  float current_u;
+} TelemetryMsg_t;
+
+typedef struct
+{
+  float Ki;
+  float Kp;
+  float Ts;
+
+  float out_max;
+  float out_min;
+  float integral_sum;
+}PI_Controller;
+
+/* USER CODE END PTD */
+
+/* Private define ------------------------------------------------------------*/
+/* USER CODE BEGIN PD */
+
+///Важливі фіз. змінні
+PI_Controller conveyor_pi = {
+  .Kp = 40.0f,
+  .Ki = 30.0f,
+  .Ts = 0.01f,
+  .out_max = 1000.0f,
+  .out_min = 0.0f,
+  .integral_sum = 0.0f
+};
+
+/* USER CODE END PD */
+
+/* Private macro -------------------------------------------------------------*/
+/* USER CODE BEGIN PM */
+
+/* USER CODE END PM */
+
+/* Private variables ---------------------------------------------------------*/
+/* USER CODE BEGIN Variables */
+extern UART_HandleTypeDef huart1;
+/* USER CODE END Variables */
+/* Definitions for defaultTask */
+osThreadId_t defaultTaskHandle;
+const osThreadAttr_t defaultTask_attributes = {
+  .name = "defaultTask",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityLow,
+};
+/* Definitions for PI */
+osThreadId_t PIHandle;
+uint32_t PIBuffer[ 256 ];
+osStaticThreadDef_t PIControlBlock;
+const osThreadAttr_t PI_attributes = {
+  .name = "PI",
+  .cb_mem = &PIControlBlock,
+  .cb_size = sizeof(PIControlBlock),
+  .stack_mem = &PIBuffer[0],
+  .stack_size = sizeof(PIBuffer),
+  .priority = (osPriority_t) osPriorityHigh,
+};
+/* Definitions for ModbusTask */
+osThreadId_t ModbusTaskHandle;
+uint32_t ModbusTaskBuffer[ 512 ];
+osStaticThreadDef_t ModbusTaskControlBlock;
+const osThreadAttr_t ModbusTask_attributes = {
+  .name = "ModbusTask",
+  .cb_mem = &ModbusTaskControlBlock,
+  .cb_size = sizeof(ModbusTaskControlBlock),
+  .stack_mem = &ModbusTaskBuffer[0],
+  .stack_size = sizeof(ModbusTaskBuffer),
+  .priority = (osPriority_t) osPriorityNormal,
+};
+
+/* Private function prototypes -----------------------------------------------*/
+/* USER CODE BEGIN FunctionPrototypes */
+float PI_Update(PI_Controller *pi, float setpoint, float measure)
+{
+  float error = setpoint - measure;
+
+  float P_out = pi->Kp * error;
+  float temp_integral = pi->integral_sum + (pi->Ki * pi->Ts * error);
+
+  float output = P_out + temp_integral;
+  if (output > pi->out_max) {
+    output = pi->out_max;
+    if (error < 0.0f) {
+      pi->integral_sum = temp_integral;
+    }
+  } else if (output < pi->out_min) {
+    output = pi->out_min;
+    if (error > 0.0f) {
+      pi->integral_sum = temp_integral;
+    }
+  } else {
+    pi->integral_sum = temp_integral;
+  }
+
+  return output;
+}
+/* USER CODE END FunctionPrototypes */
+
+void StartDefaultTask(void *argument);
+void StartTask02(void *argument);
+
+
+extern void MX_USB_DEVICE_Init(void);
+void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
+
+/**
+  * @brief  FreeRTOS initialization
+  * @param  None
+  * @retval None
+  */
+void MX_FREERTOS_Init(void) {
+  /* USER CODE BEGIN Init */
+  /* USER CODE END Init */
+
+  /* USER CODE BEGIN RTOS_MUTEX */
+  /* add mutexes, ... */
+  /* USER CODE END RTOS_MUTEX */
+
+  /* USER CODE BEGIN RTOS_SEMAPHORES */
+  /* add semaphores, ... */
+  /* USER CODE END RTOS_SEMAPHORES */
+
+  /* USER CODE BEGIN RTOS_TIMERS */
+  /* start timers, add new ones, ... */
+  /* USER CODE END RTOS_TIMERS */
+
+  /* USER CODE BEGIN RTOS_QUEUES */
+  /* add queues, ... */
+  /* USER CODE END RTOS_QUEUES */
+
+  /* Create the thread(s) */
+  /* creation of defaultTask */
+  defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
+
+  /* creation of PI */
+  PIHandle = osThreadNew(StartTask02, NULL, &PI_attributes);
+
+  /* creation of ModbusTask */
+  ModbusTaskHandle = osThreadNew(StartModbusTask, NULL, &ModbusTask_attributes);
+
+  /* USER CODE BEGIN RTOS_THREADS */
+  /* add threads, ... */
+  /* USER CODE END RTOS_THREADS */
+
+  /* USER CODE BEGIN RTOS_EVENTS */
+  /* add events, ... */
+  /* USER CODE END RTOS_EVENTS */
+
+}
+
+/* USER CODE BEGIN Header_StartDefaultTask */
+/**
+  * @brief  Function implementing the defaultTask thread.
+  * @param  argument: Not used
+  * @retval None
+  */
+/* USER CODE END Header_StartDefaultTask */
+void StartDefaultTask(void *argument)
+{
+  /* init code for USB_DEVICE */
+  MX_USB_DEVICE_Init();
+  /* USER CODE BEGIN StartDefaultTask */
+  /* Infinite loop */
+  for(;;)
+  {
+    osDelay(1);
+  }
+  /* USER CODE END StartDefaultTask */
+}
+
+/* USER CODE BEGIN Header_StartTask02 */
+/**
+* @brief Function implementing the PI thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartTask02 */
+void StartTask02(void *argument)
+{
+  /* USER CODE BEGIN StartTask02 */
+  /* Infinite loop */
+  uint32_t tick_count = osKernelGetTickCount();
+  const uint32_t task_period = 10U;
+
+  float current_speed = 0.0f;
+  float control_output = 0.0f;
+
+  char tx_buffer[32];
+  char rx_char;
+  char str_buf[16];
+  int str_indx = 0;
+
+  static uint16_t prev_reset_state = 0;
+
+  for(;;)
+  {
+    uint32_t target_int = (usRegHoldingBuf[4] << 16) | usRegHoldingBuf[5];
+    float target_speed;
+    memcpy(&target_speed, &target_int, sizeof(float));
+    uint16_t current_reset_state = usRegHoldingBuf[6];
+    if (current_reset_state != 0)
+    {
+      if (prev_reset_state == 0)
+      {
+        conveyor_pi.integral_sum = 0.0f;
+      }
+      control_output = 0.0f;
+    }
+    else
+    {
+      control_output = PI_Update(&conveyor_pi, target_speed, current_speed);
+    }
+    prev_reset_state = current_reset_state;
+    int tx_buf = snprintf(tx_buffer, sizeof(tx_buffer), "%.2f\n", control_output);
+    HAL_UART_Transmit(&huart1, (uint8_t*)tx_buffer, tx_buf, 2);
+
+    uint32_t rx_start = osKernelGetTickCount();
+    while ((osKernelGetTickCount() - rx_start) < 5)
+    {
+      if (HAL_UART_Receive(&huart1, (uint8_t*)&rx_char, 1, 0) == HAL_OK)
+      {
+        if (rx_char == '\n')
+        {
+          str_buf[str_indx] = '\0';
+          if (str_indx > 0)
+          {
+            float parsed = strtof(str_buf, NULL);
+            if (parsed >= 0.0f && parsed < 1000.0f)
+            {
+              current_speed = parsed;
+            }
+          }
+          str_indx = 0;
+        }
+        else if ((rx_char >= '0' && rx_char <= '9') || rx_char == '.')
+        {
+          if (str_indx < 15) {
+            str_buf[str_indx++] = rx_char;
+          } else {
+            str_indx = 0;
+          }
+        }
+      }
+    }
+
+    __HAL_UART_CLEAR_OREFLAG(&huart1);
+
+    uint32_t *y_ptr = (uint32_t*)(&current_speed);
+    usRegHoldingBuf[0] = (*y_ptr >> 16) & 0xFFFF;
+    usRegHoldingBuf[1] = *y_ptr & 0xFFFF;
+
+    uint32_t *u_ptr = (uint32_t*)(&control_output);
+    usRegHoldingBuf[2] = (*u_ptr >> 16) & 0xFFFF;
+    usRegHoldingBuf[3] = *u_ptr & 0xFFFF;
+
+    tick_count += task_period;
+    osDelayUntil(tick_count);
+  }
+  /* USER CODE END StartTask02 */
+}
+
+/* USER CODE BEGIN Header_StartModbusTask */
+/**
+* @brief Function implementing the ModbusTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartModbusTask */
+
+/* Private application code --------------------------------------------------*/
+/* USER CODE BEGIN Application */
+
+/* USER CODE END Application */
