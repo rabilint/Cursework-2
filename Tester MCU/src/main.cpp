@@ -24,6 +24,12 @@ constexpr float r = 0.2f;
 constexpr int G = 10;
 constexpr float eta = 0.90f;
 
+const int pwmPin = 2;
+volatile unsigned long startTime = 0;
+volatile unsigned long highTime = 0;
+volatile unsigned long period = 0;
+volatile bool newPulse = false;
+
 float speed_omega = 0.0f;
 float linear_speed = 0.0f;
 
@@ -41,6 +47,19 @@ void float_to_regs(float val, uint16_t *regs) {
     regs[1] = *ptr & 0xFFFF;
 }
 
+void pwmISR() {
+    unsigned long currentTime = micros();
+
+    if (digitalRead(pwmPin) == HIGH) {
+        period = currentTime - startTime;
+        startTime = currentTime;
+    } else {
+        // Сигнал пішов вниз — кінець високої фази
+        highTime = currentTime - startTime;
+        newPulse = true; // Сигнал для loop(), що дані оновлено
+    }
+}
+
 void setup() {
     Serial.begin(115200);  // Порт до ПК (SCADA Modbus)
     Serial.setTimeout(0);
@@ -54,6 +73,9 @@ void setup() {
     float_to_regs(150.0f, &mb_regs[0]); // Маса
     float_to_regs(0.03f, &mb_regs[2]);  // Тертя
     float_to_regs(0.0f,  &mb_regs[4]);  // Кут
+
+    pinMode(pwmPin, INPUT);
+    attachInterrupt(digitalPinToInterrupt(pwmPin), pwmISR, CHANGE);
 
     matrix.loadSequence(LEDMATRIX_ANIMATION_HEARTBEAT);
     matrix.begin();
@@ -184,6 +206,20 @@ String inString = "";
 
 void loop()
 {
+
+    if (newPulse)
+    {
+        noInterrupts();
+        unsigned long copyHigh = highTime;
+        unsigned long copyPeriod = period;
+        newPulse = false;
+        interrupts();
+
+        if (copyPeriod > 0)
+        {
+            pwm_duty_cycle = ((float)copyHigh / (float)copyPeriod) * 100.0f;
+        }
+    }
     // 1. Слухаємо команди від SCADA Ignition
     poll_modbus();
 
@@ -225,29 +261,4 @@ void loop()
         last_time += 1000;
     }
 
-    // 4. Ping-Pong зі STM32
-    while (Serial1.available() > 0) {
-        char c = (char)Serial1.read();
-        if (c == '\n') {
-            inString.trim();
-            if (inString.length() > 0) {
-                float new_pwm = inString.toFloat();
-                if (new_pwm >= 0.0f || inString.startsWith("0")) {
-                    pwm_duty_cycle = new_pwm;
-                }
-            }
-            if (send_reset_flag) {
-                Serial1.print("999.0\n");
-                send_reset_flag = false;
-            } else {
-                Serial1.print(linear_speed, 3);
-                Serial1.print('\n');
-            }
-            inString = "";
-        } else {
-            if (inString.length() < 20) {
-                inString += c;
-            }
-        }
-    }
 }

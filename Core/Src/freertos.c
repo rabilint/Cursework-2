@@ -31,6 +31,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "modbus_slave.h"
+#include "tim.h"
 
 /* USER CODE END Includes */
 
@@ -143,7 +144,7 @@ float PI_Update(PI_Controller *pi, float setpoint, float measure)
 
 void StartDefaultTask(void *argument);
 void StartTask02(void *argument);
-
+void StartModbusTask(void *argument);
 
 extern void MX_USB_DEVICE_Init(void);
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
@@ -230,7 +231,6 @@ void StartTask02(void *argument)
   float current_speed = 0.0f;
   float control_output = 0.0f;
 
-  char tx_buffer[32];
   char rx_char;
   char str_buf[16];
   int str_indx = 0;
@@ -256,8 +256,7 @@ void StartTask02(void *argument)
       control_output = PI_Update(&conveyor_pi, target_speed, current_speed);
     }
     prev_reset_state = current_reset_state;
-    int tx_buf = snprintf(tx_buffer, sizeof(tx_buffer), "%.2f\n", control_output);
-    HAL_UART_Transmit(&huart1, (uint8_t*)tx_buffer, tx_buf, 2);
+    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, control_output);
 
     uint32_t rx_start = osKernelGetTickCount();
     while ((osKernelGetTickCount() - rx_start) < 5)
@@ -311,8 +310,19 @@ void StartTask02(void *argument)
 * @retval None
 */
 /* USER CODE END Header_StartModbusTask */
+void StartModbusTask(void *argument)
+{
+  /* USER CODE BEGIN StartModbusTask */
+  /* Infinite loop */
+  for(;;)
+  {
+    osDelay(1);
+  }
+  /* USER CODE END StartModbusTask */
+}
 
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */
 
 /* USER CODE END Application */
+
