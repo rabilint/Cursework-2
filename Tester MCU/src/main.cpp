@@ -217,8 +217,10 @@ void loop()
 
         if (copyPeriod > 0)
         {
-            pwm_duty_cycle = ((float)copyHigh / (float)copyPeriod) * 100.0f;
+            pwm_duty_cycle = ((float)copyHigh / (float)copyPeriod) * 1000.0f;
         }
+
+
     }
     // 1. Слухаємо команди від SCADA Ignition
     poll_modbus();
@@ -259,6 +261,16 @@ void loop()
     {
         sim_motor_step(pwm_duty_cycle, conveyor_weight, current);
         last_time += 1000;
+        Serial1.print(linear_speed, 3);
+        Serial1.print('\n');
+
+        if (last_time - highTime  >= 10000)
+        {
+            if (digitalRead(pwmPin) == HIGH) pwm_duty_cycle = 1000;
+            if (digitalRead(pwmPin) == LOW) pwm_duty_cycle = 0;
+        }
     }
+
+    // 4. Ping-Pong зі STM32
 
 }

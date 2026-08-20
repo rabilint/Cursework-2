@@ -61,6 +61,12 @@ typedef struct
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
+#define RX_BUFF_SIZE 32
+uint8_t rx_dma_buffer[RX_BUFF_SIZE];
+char str_buf[16];
+int str_indx = 0;
+volatile float current_speed = 0.0f;
+
 ///Важливі фіз. змінні
 PI_Controller conveyor_pi = {
   .Kp = 40.0f,
@@ -224,16 +230,16 @@ void StartDefaultTask(void *argument)
 void StartTask02(void *argument)
 {
   /* USER CODE BEGIN StartTask02 */
+  HAL_UARTEx_ReceiveToIdle_DMA(&huart1, rx_dma_buffer, RX_BUFF_SIZE);
   /* Infinite loop */
   uint32_t tick_count = osKernelGetTickCount();
   const uint32_t task_period = 10U;
 
-  float current_speed = 0.0f;
+
   float control_output = 0.0f;
 
   char rx_char;
-  char str_buf[16];
-  int str_indx = 0;
+
 
   static uint16_t prev_reset_state = 0;
 
@@ -259,33 +265,6 @@ void StartTask02(void *argument)
     __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, control_output);
 
     uint32_t rx_start = osKernelGetTickCount();
-    while ((osKernelGetTickCount() - rx_start) < 5)
-    {
-      if (HAL_UART_Receive(&huart1, (uint8_t*)&rx_char, 1, 0) == HAL_OK)
-      {
-        if (rx_char == '\n')
-        {
-          str_buf[str_indx] = '\0';
-          if (str_indx > 0)
-          {
-            float parsed = strtof(str_buf, NULL);
-            if (parsed >= 0.0f && parsed < 1000.0f)
-            {
-              current_speed = parsed;
-            }
-          }
-          str_indx = 0;
-        }
-        else if ((rx_char >= '0' && rx_char <= '9') || rx_char == '.')
-        {
-          if (str_indx < 15) {
-            str_buf[str_indx++] = rx_char;
-          } else {
-            str_indx = 0;
-          }
-        }
-      }
-    }
 
     __HAL_UART_CLEAR_OREFLAG(&huart1);
 
@@ -323,6 +302,48 @@ void StartModbusTask(void *argument)
 
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */
+void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
+{
+  if (huart->Instance == USART1)
+  {
+    // Параметр Size показує, скільки саме байтів реально прийшло від Arduino
+    for (uint16_t i = 0; i < Size; i++)
+    {
+      char rx_char = (char)rx_dma_buffer[i];
 
+      // Якщо зустріли кінець рядка
+      if (rx_char == '\n' || rx_char == '\r')
+      {
+        if (str_indx > 0)
+        {
+          str_buf[str_indx] = '\0'; // Закриваємо рядок
+          float parsed = strtof(str_buf, NULL);
+
+          if (parsed >= 0.0f && parsed < 1000.0f)
+          {
+            current_speed = parsed; // Зберігаємо нову швидкість
+          }
+          str_indx = 0; // Скидаємо індекс для наступного разу
+        }
+        break; // Виходимо з циклу обробки цього пакету
+      }
+      // Фільтруємо лише цифри та крапку
+      else if ((rx_char >= '0' && rx_char <= '9') || rx_char == '.')
+      {
+        if (str_indx < (sizeof(str_buf) - 1))
+        {
+          str_buf[str_indx++] = rx_char;
+        }
+        else
+        {
+          str_indx = 0; // Захист від переповнення внутрішнього буфера
+        }
+      }
+    }
+
+    // ОБОВ'ЯЗКОВО перезапускаємо DMA для прийому наступного рядка від Arduino
+    HAL_UARTEx_ReceiveToIdle_DMA(&huart1, rx_dma_buffer, RX_BUFF_SIZE);
+  }
+}
 /* USER CODE END Application */
 
