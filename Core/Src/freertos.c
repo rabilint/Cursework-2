@@ -60,7 +60,8 @@ typedef struct
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+char safe_buffer[16];
+volatile uint8_t new_uart_data_ready = 0;
 #define RX_BUFF_SIZE 32
 uint8_t rx_dma_buffer[RX_BUFF_SIZE];
 char str_buf[16];
@@ -69,8 +70,8 @@ volatile float current_speed = 0.0f;
 
 ///Важливі фіз. змінні
 PI_Controller conveyor_pi = {
-  .Kp = 40.0f,
-  .Ki = 30.0f,
+  .Kp = 90.0f,
+  .Ki = 15.0f,
   .Ts = 0.01f,
   .out_max = 1000.0f,
   .out_min = 0.0f,
@@ -129,19 +130,21 @@ float PI_Update(PI_Controller *pi, float setpoint, float measure)
   float P_out = pi->Kp * error;
   float temp_integral = pi->integral_sum + (pi->Ki * pi->Ts * error);
 
+  if (temp_integral > pi->out_max)
+  {
+    temp_integral = pi->out_max;
+  }else if (temp_integral < pi->out_min)
+  {
+    temp_integral = pi->out_min;
+  }
+  pi->integral_sum = temp_integral;
+
   float output = P_out + temp_integral;
   if (output > pi->out_max) {
     output = pi->out_max;
-    if (error < 0.0f) {
-      pi->integral_sum = temp_integral;
-    }
-  } else if (output < pi->out_min) {
+  } else if (output < pi->out_min)
+  {
     output = pi->out_min;
-    if (error > 0.0f) {
-      pi->integral_sum = temp_integral;
-    }
-  } else {
-    pi->integral_sum = temp_integral;
   }
 
   return output;
@@ -186,6 +189,7 @@ void MX_FREERTOS_Init(void) {
 
   /* creation of PI */
   PIHandle = osThreadNew(StartTask02, NULL, &PI_attributes);
+  HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
 
   /* creation of ModbusTask */
   ModbusTaskHandle = osThreadNew(StartModbusTask, NULL, &ModbusTask_attributes);
@@ -237,17 +241,43 @@ void StartTask02(void *argument)
 
 
   float control_output = 0.0f;
-
-  char rx_char;
-
-
   static uint16_t prev_reset_state = 0;
+  uint32_t init_kp;
+  memcpy(&init_kp, &conveyor_pi.Kp, sizeof(float));
+  usRegHoldingBuf[7] = (init_kp >> 16) & 0xFFFF;
+  usRegHoldingBuf[8] = init_kp & 0xFFFF;
+
+  uint32_t init_ki;
+  memcpy(&init_ki, &conveyor_pi.Ki, sizeof(float));
+  usRegHoldingBuf[9] = (init_ki >> 16) & 0xFFFF;
+  usRegHoldingBuf[10] = init_ki & 0xFFFF;
+
 
   for(;;)
   {
+
+    if (new_uart_data_ready)
+    {
+
+      float parsed = strtof(safe_buffer, NULL);
+      if (parsed >= 0.0f && parsed < 1000.0f) {
+        current_speed = parsed;
+      }
+      new_uart_data_ready = 0;
+    }
+
+    taskENTER_CRITICAL();
     uint32_t target_int = (usRegHoldingBuf[4] << 16) | usRegHoldingBuf[5];
-    float target_speed;
+    uint32_t modbus_Kp = (usRegHoldingBuf[7] << 16) | usRegHoldingBuf[8];
+    uint32_t modbus_Ki = (usRegHoldingBuf[9] << 16) | usRegHoldingBuf[10];
+    taskEXIT_CRITICAL();
+    float target_speed,Ki,Kp;
     memcpy(&target_speed, &target_int, sizeof(float));
+    memcpy(&Kp,&modbus_Kp,sizeof(float));
+    memcpy(&Ki,&modbus_Ki,sizeof(float));
+    conveyor_pi.Kp = Kp;
+    conveyor_pi.Ki = Ki;
+
     uint16_t current_reset_state = usRegHoldingBuf[6];
     if (current_reset_state != 0)
     {
@@ -268,13 +298,18 @@ void StartTask02(void *argument)
 
     __HAL_UART_CLEAR_OREFLAG(&huart1);
 
-    uint32_t *y_ptr = (uint32_t*)(&current_speed);
-    usRegHoldingBuf[0] = (*y_ptr >> 16) & 0xFFFF;
-    usRegHoldingBuf[1] = *y_ptr & 0xFFFF;
+    taskENTER_CRITICAL();
+    uint32_t y_int;
+    memcpy(&y_int, &current_speed,sizeof(uint32_t));
+    usRegHoldingBuf[0] = (y_int >> 16) & 0xFFFF;
+    usRegHoldingBuf[1] = y_int & 0xFFFF;
 
-    uint32_t *u_ptr = (uint32_t*)(&control_output);
-    usRegHoldingBuf[2] = (*u_ptr >> 16) & 0xFFFF;
-    usRegHoldingBuf[3] = *u_ptr & 0xFFFF;
+    uint32_t u_int;
+    memcpy(&u_int, &control_output, sizeof(uint32_t));
+    usRegHoldingBuf[2] = (u_int >> 16) & 0xFFFF;
+    usRegHoldingBuf[3] = u_int & 0xFFFF;
+
+    taskEXIT_CRITICAL();
 
     tick_count += task_period;
     osDelayUntil(tick_count);
@@ -289,16 +324,6 @@ void StartTask02(void *argument)
 * @retval None
 */
 /* USER CODE END Header_StartModbusTask */
-void StartModbusTask(void *argument)
-{
-  /* USER CODE BEGIN StartModbusTask */
-  /* Infinite loop */
-  for(;;)
-  {
-    osDelay(1);
-  }
-  /* USER CODE END StartModbusTask */
-}
 
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */
@@ -317,13 +342,11 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
         if (str_indx > 0)
         {
           str_buf[str_indx] = '\0'; // Закриваємо рядок
-          float parsed = strtof(str_buf, NULL);
-
-          if (parsed >= 0.0f && parsed < 1000.0f)
-          {
-            current_speed = parsed; // Зберігаємо нову швидкість
+          if (new_uart_data_ready == 0) {
+            strcpy(safe_buffer,str_buf);
+            new_uart_data_ready = 1;
           }
-          str_indx = 0; // Скидаємо індекс для наступного разу
+          str_indx = 0;
         }
         break; // Виходимо з циклу обробки цього пакету
       }
@@ -342,6 +365,13 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
     }
 
     // ОБОВ'ЯЗКОВО перезапускаємо DMA для прийому наступного рядка від Arduino
+    HAL_UARTEx_ReceiveToIdle_DMA(&huart1, rx_dma_buffer, RX_BUFF_SIZE);
+  }
+}
+
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart) {
+  if (huart->Instance == USART1) {
+    __HAL_UART_CLEAR_OREFLAG(huart);
     HAL_UARTEx_ReceiveToIdle_DMA(&huart1, rx_dma_buffer, RX_BUFF_SIZE);
   }
 }

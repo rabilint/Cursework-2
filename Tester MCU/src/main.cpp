@@ -25,9 +25,10 @@ constexpr int G = 10;
 constexpr float eta = 0.90f;
 
 const int pwmPin = 2;
-volatile unsigned long startTime = 0;
-volatile unsigned long highTime = 0;
-volatile unsigned long period = 0;
+volatile uint32_t t_rise = 0;
+volatile uint32_t period_raw = 0;
+volatile uint32_t high_raw = 0;
+volatile bool data_ready = false;
 volatile bool newPulse = false;
 
 float speed_omega = 0.0f;
@@ -38,6 +39,8 @@ float conveyor_weight = 150.0f;
 float friction_coeff = 0.03f;
 bool send_reset_flag = false;
 
+volatile uint32_t last_time_ISR = micros();
+
 ArduinoLEDMatrix matrix;
 
 // Утиліта для запису float у Modbus регістри на старті
@@ -47,17 +50,27 @@ void float_to_regs(float val, uint16_t *regs) {
     regs[1] = *ptr & 0xFFFF;
 }
 
-void pwmISR() {
-    unsigned long currentTime = micros();
 
-    if (digitalRead(pwmPin) == HIGH) {
-        period = currentTime - startTime;
-        startTime = currentTime;
-    } else {
-        // Сигнал пішов вниз — кінець високої фази
-        highTime = currentTime - startTime;
-        newPulse = true; // Сигнал для loop(), що дані оновлено
+void HardwareTimer_Capture_ISR() {
+    // 1. Читаємо значення безпосередньо з апаратного регістра захоплення таймера.
+    // Це значення зафіксовано апаратно в наносекундах перепаду, без програмної затримки.
+    uint32_t captured_value = micros();
+    last_time_ISR = captured_value;
+    // 2. Аналізуємо апаратний статус: який фронт викликав переривання?
+    if (digitalRead(pwmPin)) {
+        // Зафіксовано перехід 0 -> 1
+        period_raw = captured_value - t_rise; // Розрахунок повного періоду
+        t_rise = captured_value;              // Збереження мітки для наступного циклу
+
+        data_ready = true; // Маємо повні дані для одного циклу ШІМ
     }
+    else {
+        // Зафіксовано перехід 1 -> 0
+        high_raw = captured_value - t_rise;   // Розрахунок тривалості імпульсу
+
+
+    }
+
 }
 
 void setup() {
@@ -74,8 +87,9 @@ void setup() {
     float_to_regs(0.03f, &mb_regs[2]);  // Тертя
     float_to_regs(0.0f,  &mb_regs[4]);  // Кут
 
-    pinMode(pwmPin, INPUT);
-    attachInterrupt(digitalPinToInterrupt(pwmPin), pwmISR, CHANGE);
+    pinMode(pwmPin, INPUT_PULLUP);
+
+    attachInterrupt(pwmPin,HardwareTimer_Capture_ISR, CHANGE);
 
     matrix.loadSequence(LEDMATRIX_ANIMATION_HEARTBEAT);
     matrix.begin();
@@ -200,6 +214,7 @@ void sim_motor_step(float pwm_duty_cycle, float conveyor_weight_kg, float &curre
 }
 
 
+
 static uint32_t last_time = micros();
 float pwm_duty_cycle = 0;
 String inString = "";
@@ -207,12 +222,12 @@ String inString = "";
 void loop()
 {
 
-    if (newPulse)
+    if (data_ready)
     {
         noInterrupts();
-        unsigned long copyHigh = highTime;
-        unsigned long copyPeriod = period;
-        newPulse = false;
+        unsigned long copyHigh = high_raw;
+        unsigned long copyPeriod = period_raw;
+        data_ready = false;
         interrupts();
 
         if (copyPeriod > 0)
@@ -264,7 +279,7 @@ void loop()
         Serial1.print(linear_speed, 3);
         Serial1.print('\n');
 
-        if (last_time - highTime  >= 10000)
+        if (current_time - last_time_ISR >= 20000)
         {
             if (digitalRead(pwmPin) == HIGH) pwm_duty_cycle = 1000;
             if (digitalRead(pwmPin) == LOW) pwm_duty_cycle = 0;

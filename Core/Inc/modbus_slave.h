@@ -9,7 +9,7 @@
 #include "cmsis_os.h"
 
 #define SLAVE_ID 1
-#define HOLDING_REG_COUNT 8
+#define HOLDING_REG_COUNT 12
 
 extern uint16_t usRegHoldingBuf[HOLDING_REG_COUNT];
 void StartModbusTask(void *argument);

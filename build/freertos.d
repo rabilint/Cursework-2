@@ -47,7 +47,7 @@ build/freertos.o: Core/Src/freertos.c \
  Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_core.h \
  Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ioreq.h \
  Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ctlreq.h \
- Core/Inc/usart.h Core/Inc/main.h Core/Inc/modbus_slave.h
+ Core/Inc/usart.h Core/Inc/main.h Core/Inc/modbus_slave.h Core/Inc/tim.h
 Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h:
 Core/Inc/FreeRTOSConfig.h:
 Middlewares/Third_Party/FreeRTOS/Source/include/projdefs.h:
@@ -102,3 +102,4 @@ Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ctlreq.h:
 Core/Inc/usart.h:
 Core/Inc/main.h:
 Core/Inc/modbus_slave.h:
+Core/Inc/tim.h:

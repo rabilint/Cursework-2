@@ -7,9 +7,7 @@
 #include "usart.h"
 
 uint16_t usRegHoldingBuf[HOLDING_REG_COUNT] = {0};
-static UART_HandleTypeDef *mb_huart;
-static uint8_t rx_byte;
-static uint8_t rx_buffer[64];
+static uint8_t rx_buffer[128];
 static uint8_t rx_index = 0;
 static uint32_t last_rx_time = 0;
 
@@ -43,19 +41,23 @@ static void Process_Modbus_Packet(void) {
 
     if (rx_buffer[0] != SLAVE_ID)
     {
+        taskENTER_CRITICAL();
         rx_index = 0;
+        taskEXIT_CRITICAL();
         return;
     }
 
     uint16_t incoming_crc = rx_buffer[rx_index - 2] | (rx_buffer[rx_index - 1] << 8);
     if (Modbus_CRC16(rx_buffer, rx_index - 2) != incoming_crc)
     {
+        taskENTER_CRITICAL();
         rx_index = 0;
+        taskEXIT_CRITICAL();
         return;
     }
 
     uint8_t func_code = rx_buffer[1];
-    uint8_t tx_buffer[64];
+    uint8_t tx_buffer[128];
     uint16_t tx_len = 0;
 
     if (func_code == 0x03)
@@ -70,6 +72,7 @@ static void Process_Modbus_Packet(void) {
             tx_buffer[2] = reg_count * 2;
             tx_len = 3;
 
+            taskENTER_CRITICAL();
             for (int i = 0; i < reg_count; i++)
             {
                 uint16_t reg_val = usRegHoldingBuf[start_address + i];
@@ -81,6 +84,7 @@ static void Process_Modbus_Packet(void) {
 
             tx_buffer[tx_len++] = crc & 0xFF;
             tx_buffer[tx_len++] = (crc >> 8) & 0xFF;
+            taskEXIT_CRITICAL();
 
             CDC_Transmit_FS(tx_buffer, tx_len);
         }
@@ -92,6 +96,7 @@ static void Process_Modbus_Packet(void) {
 
         if (reg_address < HOLDING_REG_COUNT)
         {
+            taskENTER_CRITICAL();
             usRegHoldingBuf[reg_address] = reg_val;
 
             memcpy(tx_buffer, rx_buffer, 6);
@@ -100,6 +105,7 @@ static void Process_Modbus_Packet(void) {
             tx_buffer[6] = crc & 0xFF;
             tx_buffer[7] = (crc >> 8) & 0xFF;
 
+            taskEXIT_CRITICAL();
             CDC_Transmit_FS(tx_buffer, 8);
         }
     }
@@ -111,6 +117,7 @@ static void Process_Modbus_Packet(void) {
 
         if ((start_address + reg_count) <= HOLDING_REG_COUNT && byte_count == reg_count * 2)
         {
+            taskENTER_CRITICAL();
             for (int i = 0; i < reg_count; i++)
             {
                 usRegHoldingBuf[start_address + i] = (rx_buffer[7 + i*2] << 8) | rx_buffer[8 + i*2];
@@ -121,11 +128,14 @@ static void Process_Modbus_Packet(void) {
             tx_buffer[6] = crc & 0xFF;
             tx_buffer[7] = (crc >> 8) & 0xFF;
 
+            taskEXIT_CRITICAL();
             CDC_Transmit_FS(tx_buffer, 8);
         }
     }
 
+    taskENTER_CRITICAL();
     rx_index = 0;
+    taskEXIT_CRITICAL();
 }
 
 void StartModbusTask(void *argument)

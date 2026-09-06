@@ -1,4 +1,4 @@
-ARM GAS  /tmp/ccswWacN.s 			page 1
+ARM GAS  /tmp/cco67iWk.s 			page 1
 
 
    1              		.cpu cortex-m4
@@ -58,7 +58,7 @@ ARM GAS  /tmp/ccswWacN.s 			page 1
   29:USB_DEVICE/App/usbd_cdc_if.c **** /* Private define ------------------------------------------------------------*/
   30:USB_DEVICE/App/usbd_cdc_if.c **** /* Private macro -------------------------------------------------------------*/
   31:USB_DEVICE/App/usbd_cdc_if.c **** 
-ARM GAS  /tmp/ccswWacN.s 			page 2
+ARM GAS  /tmp/cco67iWk.s 			page 2
 
 
   32:USB_DEVICE/App/usbd_cdc_if.c **** /* USER CODE BEGIN PV */
@@ -118,7 +118,7 @@ ARM GAS  /tmp/ccswWacN.s 			page 1
   86:USB_DEVICE/App/usbd_cdc_if.c ****   * @{
   87:USB_DEVICE/App/usbd_cdc_if.c ****   */
   88:USB_DEVICE/App/usbd_cdc_if.c **** /* Create buffer for reception and transmission           */
-ARM GAS  /tmp/ccswWacN.s 			page 3
+ARM GAS  /tmp/cco67iWk.s 			page 3
 
 
   89:USB_DEVICE/App/usbd_cdc_if.c **** /* It's up to user to redefine and/or remove those define */
@@ -178,7 +178,7 @@ ARM GAS  /tmp/ccswWacN.s 			page 1
  143:USB_DEVICE/App/usbd_cdc_if.c ****   CDC_Receive_FS,
  144:USB_DEVICE/App/usbd_cdc_if.c ****   CDC_TransmitCplt_FS
  145:USB_DEVICE/App/usbd_cdc_if.c **** };
-ARM GAS  /tmp/ccswWacN.s 			page 4
+ARM GAS  /tmp/cco67iWk.s 			page 4
 
 
  146:USB_DEVICE/App/usbd_cdc_if.c **** 
@@ -238,7 +238,7 @@ ARM GAS  /tmp/ccswWacN.s 			page 1
  181:USB_DEVICE/App/usbd_cdc_if.c **** {
   49              		.loc 1 181 1 is_stmt 1 view -0
   50              		.cfi_startproc
-ARM GAS  /tmp/ccswWacN.s 			page 5
+ARM GAS  /tmp/cco67iWk.s 			page 5
 
 
   51              		@ args = 0, pretend = 0, frame = 0
@@ -298,7 +298,7 @@ ARM GAS  /tmp/ccswWacN.s 			page 1
  232:USB_DEVICE/App/usbd_cdc_if.c ****     break;
  233:USB_DEVICE/App/usbd_cdc_if.c **** 
  234:USB_DEVICE/App/usbd_cdc_if.c ****     case CDC_SEND_BREAK:
-ARM GAS  /tmp/ccswWacN.s 			page 6
+ARM GAS  /tmp/cco67iWk.s 			page 6
 
 
  235:USB_DEVICE/App/usbd_cdc_if.c **** 
@@ -358,7 +358,7 @@ ARM GAS  /tmp/ccswWacN.s 			page 1
  272:USB_DEVICE/App/usbd_cdc_if.c ****   /* USER CODE END 6 */
  273:USB_DEVICE/App/usbd_cdc_if.c **** }
  274:USB_DEVICE/App/usbd_cdc_if.c **** 
-ARM GAS  /tmp/ccswWacN.s 			page 7
+ARM GAS  /tmp/cco67iWk.s 			page 7
 
 
  275:USB_DEVICE/App/usbd_cdc_if.c **** /**
@@ -418,7 +418,7 @@ ARM GAS  /tmp/ccswWacN.s 			page 1
  320:USB_DEVICE/App/usbd_cdc_if.c ****   return result;
   83              		.loc 1 320 3 view .LVU14
  321:USB_DEVICE/App/usbd_cdc_if.c **** }
-ARM GAS  /tmp/ccswWacN.s 			page 8
+ARM GAS  /tmp/cco67iWk.s 			page 8
 
 
   84              		.loc 1 321 1 is_stmt 0 view .LVU15
@@ -478,7 +478,7 @@ ARM GAS  /tmp/ccswWacN.s 			page 1
  267:USB_DEVICE/App/usbd_cdc_if.c ****     Modbus_RxByte(Buf[i]); // Функція, яка заносить байт і оновлює ч
  132              		.loc 1 267 16 is_stmt 0 view .LVU25
  133 0016 0024     		movs	r4, #0
-ARM GAS  /tmp/ccswWacN.s 			page 9
+ARM GAS  /tmp/cco67iWk.s 			page 9
 
 
  267:USB_DEVICE/App/usbd_cdc_if.c ****     Modbus_RxByte(Buf[i]); // Функція, яка заносить байт і оновлює ч
@@ -538,7 +538,7 @@ ARM GAS  /tmp/ccswWacN.s 			page 1
  180              		.cfi_def_cfa_offset 8
  181              		.cfi_offset 4, -8
  182              		.cfi_offset 14, -4
-ARM GAS  /tmp/ccswWacN.s 			page 10
+ARM GAS  /tmp/cco67iWk.s 			page 10
 
 
  156:USB_DEVICE/App/usbd_cdc_if.c ****   USBD_CDC_SetRxBuffer(&hUsbDeviceFS, UserRxBufferFS);
@@ -598,7 +598,7 @@ ARM GAS  /tmp/ccswWacN.s 			page 1
  229              		.loc 1 291 11 is_stmt 0 view .LVU45
  230 0006 D3F81432 		ldr	r3, [r3, #532]
  231              	.LVL17:
-ARM GAS  /tmp/ccswWacN.s 			page 11
+ARM GAS  /tmp/cco67iWk.s 			page 11
 
 
  291:USB_DEVICE/App/usbd_cdc_if.c ****     return USBD_BUSY;
@@ -658,7 +658,7 @@ ARM GAS  /tmp/ccswWacN.s 			page 1
  275              		.global	USBD_Interface_fops_FS
  276              		.section	.data.USBD_Interface_fops_FS,"aw"
  277              		.align	2
-ARM GAS  /tmp/ccswWacN.s 			page 12
+ARM GAS  /tmp/cco67iWk.s 			page 12
 
 
  280              	USBD_Interface_fops_FS:
@@ -692,32 +692,32 @@ ARM GAS  /tmp/ccswWacN.s 			page 1
  304              		.file 4 "Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc/usbd_cdc.h"
  305              		.file 5 "USB_DEVICE/App/usbd_cdc_if.h"
  306              		.file 6 "Core/Inc/modbus_slave.h"
-ARM GAS  /tmp/ccswWacN.s 			page 13
+ARM GAS  /tmp/cco67iWk.s 			page 13
 
 
 DEFINED SYMBOLS
                             *ABS*:00000000 usbd_cdc_if.c
-     /tmp/ccswWacN.s:21     .text.CDC_DeInit_FS:00000000 $t
-     /tmp/ccswWacN.s:26     .text.CDC_DeInit_FS:00000000 CDC_DeInit_FS
-     /tmp/ccswWacN.s:41     .text.CDC_Control_FS:00000000 $t
-     /tmp/ccswWacN.s:46     .text.CDC_Control_FS:00000000 CDC_Control_FS
-     /tmp/ccswWacN.s:66     .text.CDC_TransmitCplt_FS:00000000 $t
-     /tmp/ccswWacN.s:71     .text.CDC_TransmitCplt_FS:00000000 CDC_TransmitCplt_FS
-     /tmp/ccswWacN.s:93     .text.CDC_Receive_FS:00000000 $t
-     /tmp/ccswWacN.s:98     .text.CDC_Receive_FS:00000000 CDC_Receive_FS
-     /tmp/ccswWacN.s:162    .text.CDC_Receive_FS:0000002c $d
-     /tmp/ccswWacN.s:167    .text.CDC_Init_FS:00000000 $t
-     /tmp/ccswWacN.s:172    .text.CDC_Init_FS:00000000 CDC_Init_FS
-     /tmp/ccswWacN.s:202    .text.CDC_Init_FS:0000001c $d
-     /tmp/ccswWacN.s:291    .bss.UserTxBufferFS:00000000 UserTxBufferFS
-     /tmp/ccswWacN.s:298    .bss.UserRxBufferFS:00000000 UserRxBufferFS
-     /tmp/ccswWacN.s:209    .text.CDC_Transmit_FS:00000000 $t
-     /tmp/ccswWacN.s:215    .text.CDC_Transmit_FS:00000000 CDC_Transmit_FS
-     /tmp/ccswWacN.s:271    .text.CDC_Transmit_FS:00000028 $d
-     /tmp/ccswWacN.s:280    .data.USBD_Interface_fops_FS:00000000 USBD_Interface_fops_FS
-     /tmp/ccswWacN.s:277    .data.USBD_Interface_fops_FS:00000000 $d
-     /tmp/ccswWacN.s:288    .bss.UserTxBufferFS:00000000 $d
-     /tmp/ccswWacN.s:295    .bss.UserRxBufferFS:00000000 $d
+     /tmp/cco67iWk.s:21     .text.CDC_DeInit_FS:00000000 $t
+     /tmp/cco67iWk.s:26     .text.CDC_DeInit_FS:00000000 CDC_DeInit_FS
+     /tmp/cco67iWk.s:41     .text.CDC_Control_FS:00000000 $t
+     /tmp/cco67iWk.s:46     .text.CDC_Control_FS:00000000 CDC_Control_FS
+     /tmp/cco67iWk.s:66     .text.CDC_TransmitCplt_FS:00000000 $t
+     /tmp/cco67iWk.s:71     .text.CDC_TransmitCplt_FS:00000000 CDC_TransmitCplt_FS
+     /tmp/cco67iWk.s:93     .text.CDC_Receive_FS:00000000 $t
+     /tmp/cco67iWk.s:98     .text.CDC_Receive_FS:00000000 CDC_Receive_FS
+     /tmp/cco67iWk.s:162    .text.CDC_Receive_FS:0000002c $d
+     /tmp/cco67iWk.s:167    .text.CDC_Init_FS:00000000 $t
+     /tmp/cco67iWk.s:172    .text.CDC_Init_FS:00000000 CDC_Init_FS
+     /tmp/cco67iWk.s:202    .text.CDC_Init_FS:0000001c $d
+     /tmp/cco67iWk.s:291    .bss.UserTxBufferFS:00000000 UserTxBufferFS
+     /tmp/cco67iWk.s:298    .bss.UserRxBufferFS:00000000 UserRxBufferFS
+     /tmp/cco67iWk.s:209    .text.CDC_Transmit_FS:00000000 $t
+     /tmp/cco67iWk.s:215    .text.CDC_Transmit_FS:00000000 CDC_Transmit_FS
+     /tmp/cco67iWk.s:271    .text.CDC_Transmit_FS:00000028 $d
+     /tmp/cco67iWk.s:280    .data.USBD_Interface_fops_FS:00000000 USBD_Interface_fops_FS
+     /tmp/cco67iWk.s:277    .data.USBD_Interface_fops_FS:00000000 $d
+     /tmp/cco67iWk.s:288    .bss.UserTxBufferFS:00000000 $d
+     /tmp/cco67iWk.s:295    .bss.UserRxBufferFS:00000000 $d
 
 UNDEFINED SYMBOLS
 USBD_CDC_SetRxBuffer

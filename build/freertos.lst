@@ -1,4 +1,4 @@
-ARM GAS  /tmp/cc7OOElq.s 			page 1
+ARM GAS  /tmp/cciZBHph.s 			page 1
 
 
    1              		.cpu cortex-m4
@@ -58,222 +58,233 @@ ARM GAS  /tmp/cc7OOElq.s 			page 1
   27:Core/Src/freertos.c **** /* USER CODE BEGIN Includes */
   28:Core/Src/freertos.c **** 
   29:Core/Src/freertos.c **** #include "usbd_cdc_if.h"
-ARM GAS  /tmp/cc7OOElq.s 			page 2
+ARM GAS  /tmp/cciZBHph.s 			page 2
 
 
   30:Core/Src/freertos.c **** #include "usart.h"
   31:Core/Src/freertos.c **** #include <stdio.h>
   32:Core/Src/freertos.c **** #include <string.h>
   33:Core/Src/freertos.c **** #include "modbus_slave.h"
-  34:Core/Src/freertos.c **** 
-  35:Core/Src/freertos.c **** /* USER CODE END Includes */
-  36:Core/Src/freertos.c **** 
-  37:Core/Src/freertos.c **** /* Private typedef -----------------------------------------------------------*/
-  38:Core/Src/freertos.c **** typedef StaticTask_t osStaticThreadDef_t;
-  39:Core/Src/freertos.c **** /* USER CODE BEGIN PTD */
-  40:Core/Src/freertos.c **** typedef struct
-  41:Core/Src/freertos.c **** {
-  42:Core/Src/freertos.c ****   float setpoint;
-  43:Core/Src/freertos.c ****   float current_y;
-  44:Core/Src/freertos.c ****   float current_u;
-  45:Core/Src/freertos.c **** } TelemetryMsg_t;
-  46:Core/Src/freertos.c **** 
-  47:Core/Src/freertos.c **** typedef struct
-  48:Core/Src/freertos.c **** {
-  49:Core/Src/freertos.c ****   float Ki;
-  50:Core/Src/freertos.c ****   float Kp;
-  51:Core/Src/freertos.c ****   float Ts;
-  52:Core/Src/freertos.c **** 
-  53:Core/Src/freertos.c ****   float out_max;
-  54:Core/Src/freertos.c ****   float out_min;
-  55:Core/Src/freertos.c ****   float integral_sum;
-  56:Core/Src/freertos.c **** }PI_Controller;
-  57:Core/Src/freertos.c **** 
-  58:Core/Src/freertos.c **** /* USER CODE END PTD */
-  59:Core/Src/freertos.c **** 
-  60:Core/Src/freertos.c **** /* Private define ------------------------------------------------------------*/
-  61:Core/Src/freertos.c **** /* USER CODE BEGIN PD */
-  62:Core/Src/freertos.c **** 
-  63:Core/Src/freertos.c **** ///Важливі фіз. змінні
-  64:Core/Src/freertos.c **** PI_Controller conveyor_pi = {
-  65:Core/Src/freertos.c ****   .Kp = 40.0f,
-  66:Core/Src/freertos.c ****   .Ki = 30.0f,
-  67:Core/Src/freertos.c ****   .Ts = 0.01f,
-  68:Core/Src/freertos.c ****   .out_max = 1000.0f,
-  69:Core/Src/freertos.c ****   .out_min = 0.0f,
-  70:Core/Src/freertos.c ****   .integral_sum = 0.0f
-  71:Core/Src/freertos.c **** };
-  72:Core/Src/freertos.c **** 
-  73:Core/Src/freertos.c **** /* USER CODE END PD */
-  74:Core/Src/freertos.c **** 
-  75:Core/Src/freertos.c **** /* Private macro -------------------------------------------------------------*/
-  76:Core/Src/freertos.c **** /* USER CODE BEGIN PM */
-  77:Core/Src/freertos.c **** 
-  78:Core/Src/freertos.c **** /* USER CODE END PM */
-  79:Core/Src/freertos.c **** 
-  80:Core/Src/freertos.c **** /* Private variables ---------------------------------------------------------*/
-  81:Core/Src/freertos.c **** /* USER CODE BEGIN Variables */
-  82:Core/Src/freertos.c **** extern UART_HandleTypeDef huart1;
-  83:Core/Src/freertos.c **** /* USER CODE END Variables */
-  84:Core/Src/freertos.c **** /* Definitions for defaultTask */
-  85:Core/Src/freertos.c **** osThreadId_t defaultTaskHandle;
-  86:Core/Src/freertos.c **** const osThreadAttr_t defaultTask_attributes = {
-ARM GAS  /tmp/cc7OOElq.s 			page 3
+  34:Core/Src/freertos.c **** #include "tim.h"
+  35:Core/Src/freertos.c **** 
+  36:Core/Src/freertos.c **** /* USER CODE END Includes */
+  37:Core/Src/freertos.c **** 
+  38:Core/Src/freertos.c **** /* Private typedef -----------------------------------------------------------*/
+  39:Core/Src/freertos.c **** typedef StaticTask_t osStaticThreadDef_t;
+  40:Core/Src/freertos.c **** /* USER CODE BEGIN PTD */
+  41:Core/Src/freertos.c **** typedef struct
+  42:Core/Src/freertos.c **** {
+  43:Core/Src/freertos.c ****   float setpoint;
+  44:Core/Src/freertos.c ****   float current_y;
+  45:Core/Src/freertos.c ****   float current_u;
+  46:Core/Src/freertos.c **** } TelemetryMsg_t;
+  47:Core/Src/freertos.c **** 
+  48:Core/Src/freertos.c **** typedef struct
+  49:Core/Src/freertos.c **** {
+  50:Core/Src/freertos.c ****   float Ki;
+  51:Core/Src/freertos.c ****   float Kp;
+  52:Core/Src/freertos.c ****   float Ts;
+  53:Core/Src/freertos.c **** 
+  54:Core/Src/freertos.c ****   float out_max;
+  55:Core/Src/freertos.c ****   float out_min;
+  56:Core/Src/freertos.c ****   float integral_sum;
+  57:Core/Src/freertos.c **** }PI_Controller;
+  58:Core/Src/freertos.c **** 
+  59:Core/Src/freertos.c **** /* USER CODE END PTD */
+  60:Core/Src/freertos.c **** 
+  61:Core/Src/freertos.c **** /* Private define ------------------------------------------------------------*/
+  62:Core/Src/freertos.c **** /* USER CODE BEGIN PD */
+  63:Core/Src/freertos.c **** char safe_buffer[16];
+  64:Core/Src/freertos.c **** volatile uint8_t new_uart_data_ready = 0;
+  65:Core/Src/freertos.c **** #define RX_BUFF_SIZE 32
+  66:Core/Src/freertos.c **** uint8_t rx_dma_buffer[RX_BUFF_SIZE];
+  67:Core/Src/freertos.c **** char str_buf[16];
+  68:Core/Src/freertos.c **** int str_indx = 0;
+  69:Core/Src/freertos.c **** volatile float current_speed = 0.0f;
+  70:Core/Src/freertos.c **** 
+  71:Core/Src/freertos.c **** ///Важливі фіз. змінні
+  72:Core/Src/freertos.c **** PI_Controller conveyor_pi = {
+  73:Core/Src/freertos.c ****   .Kp = 90.0f,
+  74:Core/Src/freertos.c ****   .Ki = 15.0f,
+  75:Core/Src/freertos.c ****   .Ts = 0.01f,
+  76:Core/Src/freertos.c ****   .out_max = 1000.0f,
+  77:Core/Src/freertos.c ****   .out_min = 0.0f,
+  78:Core/Src/freertos.c ****   .integral_sum = 0.0f
+  79:Core/Src/freertos.c **** };
+  80:Core/Src/freertos.c **** 
+  81:Core/Src/freertos.c **** /* USER CODE END PD */
+  82:Core/Src/freertos.c **** 
+  83:Core/Src/freertos.c **** /* Private macro -------------------------------------------------------------*/
+  84:Core/Src/freertos.c **** /* USER CODE BEGIN PM */
+  85:Core/Src/freertos.c **** 
+  86:Core/Src/freertos.c **** /* USER CODE END PM */
+ARM GAS  /tmp/cciZBHph.s 			page 3
 
 
-  87:Core/Src/freertos.c ****   .name = "defaultTask",
-  88:Core/Src/freertos.c ****   .stack_size = 128 * 4,
-  89:Core/Src/freertos.c ****   .priority = (osPriority_t) osPriorityLow,
-  90:Core/Src/freertos.c **** };
-  91:Core/Src/freertos.c **** /* Definitions for PI */
-  92:Core/Src/freertos.c **** osThreadId_t PIHandle;
-  93:Core/Src/freertos.c **** uint32_t PIBuffer[ 256 ];
-  94:Core/Src/freertos.c **** osStaticThreadDef_t PIControlBlock;
-  95:Core/Src/freertos.c **** const osThreadAttr_t PI_attributes = {
-  96:Core/Src/freertos.c ****   .name = "PI",
-  97:Core/Src/freertos.c ****   .cb_mem = &PIControlBlock,
-  98:Core/Src/freertos.c ****   .cb_size = sizeof(PIControlBlock),
-  99:Core/Src/freertos.c ****   .stack_mem = &PIBuffer[0],
- 100:Core/Src/freertos.c ****   .stack_size = sizeof(PIBuffer),
- 101:Core/Src/freertos.c ****   .priority = (osPriority_t) osPriorityHigh,
- 102:Core/Src/freertos.c **** };
- 103:Core/Src/freertos.c **** /* Definitions for ModbusTask */
- 104:Core/Src/freertos.c **** osThreadId_t ModbusTaskHandle;
- 105:Core/Src/freertos.c **** uint32_t ModbusTaskBuffer[ 512 ];
- 106:Core/Src/freertos.c **** osStaticThreadDef_t ModbusTaskControlBlock;
- 107:Core/Src/freertos.c **** const osThreadAttr_t ModbusTask_attributes = {
- 108:Core/Src/freertos.c ****   .name = "ModbusTask",
- 109:Core/Src/freertos.c ****   .cb_mem = &ModbusTaskControlBlock,
- 110:Core/Src/freertos.c ****   .cb_size = sizeof(ModbusTaskControlBlock),
- 111:Core/Src/freertos.c ****   .stack_mem = &ModbusTaskBuffer[0],
- 112:Core/Src/freertos.c ****   .stack_size = sizeof(ModbusTaskBuffer),
- 113:Core/Src/freertos.c ****   .priority = (osPriority_t) osPriorityNormal,
- 114:Core/Src/freertos.c **** };
- 115:Core/Src/freertos.c **** 
- 116:Core/Src/freertos.c **** /* Private function prototypes -----------------------------------------------*/
- 117:Core/Src/freertos.c **** /* USER CODE BEGIN FunctionPrototypes */
- 118:Core/Src/freertos.c **** float PI_Update(PI_Controller *pi, float setpoint, float measure)
- 119:Core/Src/freertos.c **** {
- 120:Core/Src/freertos.c ****   float error = setpoint - measure;
- 121:Core/Src/freertos.c **** 
- 122:Core/Src/freertos.c ****   float P_out = pi->Kp * error;
- 123:Core/Src/freertos.c ****   float temp_integral = pi->integral_sum + (pi->Ki * pi->Ts * error);
- 124:Core/Src/freertos.c **** 
- 125:Core/Src/freertos.c ****   float output = P_out + temp_integral;
- 126:Core/Src/freertos.c ****   if (output > pi->out_max) {
- 127:Core/Src/freertos.c ****     output = pi->out_max;
- 128:Core/Src/freertos.c ****     if (error < 0.0f) {
- 129:Core/Src/freertos.c ****       pi->integral_sum = temp_integral;
- 130:Core/Src/freertos.c ****     }
- 131:Core/Src/freertos.c ****   } else if (output < pi->out_min) {
- 132:Core/Src/freertos.c ****     output = pi->out_min;
- 133:Core/Src/freertos.c ****     if (error > 0.0f) {
- 134:Core/Src/freertos.c ****       pi->integral_sum = temp_integral;
- 135:Core/Src/freertos.c ****     }
- 136:Core/Src/freertos.c ****   } else {
- 137:Core/Src/freertos.c ****     pi->integral_sum = temp_integral;
- 138:Core/Src/freertos.c ****   }
- 139:Core/Src/freertos.c **** 
- 140:Core/Src/freertos.c ****   return output;
- 141:Core/Src/freertos.c **** }
- 142:Core/Src/freertos.c **** /* USER CODE END FunctionPrototypes */
- 143:Core/Src/freertos.c **** 
-ARM GAS  /tmp/cc7OOElq.s 			page 4
+  87:Core/Src/freertos.c **** 
+  88:Core/Src/freertos.c **** /* Private variables ---------------------------------------------------------*/
+  89:Core/Src/freertos.c **** /* USER CODE BEGIN Variables */
+  90:Core/Src/freertos.c **** extern UART_HandleTypeDef huart1;
+  91:Core/Src/freertos.c **** /* USER CODE END Variables */
+  92:Core/Src/freertos.c **** /* Definitions for defaultTask */
+  93:Core/Src/freertos.c **** osThreadId_t defaultTaskHandle;
+  94:Core/Src/freertos.c **** const osThreadAttr_t defaultTask_attributes = {
+  95:Core/Src/freertos.c ****   .name = "defaultTask",
+  96:Core/Src/freertos.c ****   .stack_size = 128 * 4,
+  97:Core/Src/freertos.c ****   .priority = (osPriority_t) osPriorityLow,
+  98:Core/Src/freertos.c **** };
+  99:Core/Src/freertos.c **** /* Definitions for PI */
+ 100:Core/Src/freertos.c **** osThreadId_t PIHandle;
+ 101:Core/Src/freertos.c **** uint32_t PIBuffer[ 256 ];
+ 102:Core/Src/freertos.c **** osStaticThreadDef_t PIControlBlock;
+ 103:Core/Src/freertos.c **** const osThreadAttr_t PI_attributes = {
+ 104:Core/Src/freertos.c ****   .name = "PI",
+ 105:Core/Src/freertos.c ****   .cb_mem = &PIControlBlock,
+ 106:Core/Src/freertos.c ****   .cb_size = sizeof(PIControlBlock),
+ 107:Core/Src/freertos.c ****   .stack_mem = &PIBuffer[0],
+ 108:Core/Src/freertos.c ****   .stack_size = sizeof(PIBuffer),
+ 109:Core/Src/freertos.c ****   .priority = (osPriority_t) osPriorityHigh,
+ 110:Core/Src/freertos.c **** };
+ 111:Core/Src/freertos.c **** /* Definitions for ModbusTask */
+ 112:Core/Src/freertos.c **** osThreadId_t ModbusTaskHandle;
+ 113:Core/Src/freertos.c **** uint32_t ModbusTaskBuffer[ 512 ];
+ 114:Core/Src/freertos.c **** osStaticThreadDef_t ModbusTaskControlBlock;
+ 115:Core/Src/freertos.c **** const osThreadAttr_t ModbusTask_attributes = {
+ 116:Core/Src/freertos.c ****   .name = "ModbusTask",
+ 117:Core/Src/freertos.c ****   .cb_mem = &ModbusTaskControlBlock,
+ 118:Core/Src/freertos.c ****   .cb_size = sizeof(ModbusTaskControlBlock),
+ 119:Core/Src/freertos.c ****   .stack_mem = &ModbusTaskBuffer[0],
+ 120:Core/Src/freertos.c ****   .stack_size = sizeof(ModbusTaskBuffer),
+ 121:Core/Src/freertos.c ****   .priority = (osPriority_t) osPriorityNormal,
+ 122:Core/Src/freertos.c **** };
+ 123:Core/Src/freertos.c **** 
+ 124:Core/Src/freertos.c **** /* Private function prototypes -----------------------------------------------*/
+ 125:Core/Src/freertos.c **** /* USER CODE BEGIN FunctionPrototypes */
+ 126:Core/Src/freertos.c **** float PI_Update(PI_Controller *pi, float setpoint, float measure)
+ 127:Core/Src/freertos.c **** {
+ 128:Core/Src/freertos.c ****   float error = setpoint - measure;
+ 129:Core/Src/freertos.c **** 
+ 130:Core/Src/freertos.c ****   float P_out = pi->Kp * error;
+ 131:Core/Src/freertos.c ****   float temp_integral = pi->integral_sum + (pi->Ki * pi->Ts * error);
+ 132:Core/Src/freertos.c **** 
+ 133:Core/Src/freertos.c ****   if (temp_integral > pi->out_max)
+ 134:Core/Src/freertos.c ****   {
+ 135:Core/Src/freertos.c ****     temp_integral = pi->out_max;
+ 136:Core/Src/freertos.c ****   }else if (temp_integral < pi->out_min)
+ 137:Core/Src/freertos.c ****   {
+ 138:Core/Src/freertos.c ****     temp_integral = pi->out_min;
+ 139:Core/Src/freertos.c ****   }
+ 140:Core/Src/freertos.c ****   pi->integral_sum = temp_integral;
+ 141:Core/Src/freertos.c **** 
+ 142:Core/Src/freertos.c ****   float output = P_out + temp_integral;
+ 143:Core/Src/freertos.c ****   if (output > pi->out_max) {
+ARM GAS  /tmp/cciZBHph.s 			page 4
 
 
- 144:Core/Src/freertos.c **** void StartDefaultTask(void *argument);
- 145:Core/Src/freertos.c **** void StartTask02(void *argument);
- 146:Core/Src/freertos.c **** 
- 147:Core/Src/freertos.c **** 
- 148:Core/Src/freertos.c **** extern void MX_USB_DEVICE_Init(void);
- 149:Core/Src/freertos.c **** void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
- 150:Core/Src/freertos.c **** 
- 151:Core/Src/freertos.c **** /**
- 152:Core/Src/freertos.c ****   * @brief  FreeRTOS initialization
- 153:Core/Src/freertos.c ****   * @param  None
- 154:Core/Src/freertos.c ****   * @retval None
- 155:Core/Src/freertos.c ****   */
- 156:Core/Src/freertos.c **** void MX_FREERTOS_Init(void) {
- 157:Core/Src/freertos.c ****   /* USER CODE BEGIN Init */
- 158:Core/Src/freertos.c ****   /* USER CODE END Init */
- 159:Core/Src/freertos.c **** 
- 160:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_MUTEX */
- 161:Core/Src/freertos.c ****   /* add mutexes, ... */
- 162:Core/Src/freertos.c ****   /* USER CODE END RTOS_MUTEX */
- 163:Core/Src/freertos.c **** 
- 164:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_SEMAPHORES */
- 165:Core/Src/freertos.c ****   /* add semaphores, ... */
- 166:Core/Src/freertos.c ****   /* USER CODE END RTOS_SEMAPHORES */
- 167:Core/Src/freertos.c **** 
- 168:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_TIMERS */
- 169:Core/Src/freertos.c ****   /* start timers, add new ones, ... */
- 170:Core/Src/freertos.c ****   /* USER CODE END RTOS_TIMERS */
- 171:Core/Src/freertos.c **** 
- 172:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_QUEUES */
- 173:Core/Src/freertos.c ****   /* add queues, ... */
- 174:Core/Src/freertos.c ****   /* USER CODE END RTOS_QUEUES */
- 175:Core/Src/freertos.c **** 
- 176:Core/Src/freertos.c ****   /* Create the thread(s) */
- 177:Core/Src/freertos.c ****   /* creation of defaultTask */
- 178:Core/Src/freertos.c ****   defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
- 179:Core/Src/freertos.c **** 
- 180:Core/Src/freertos.c ****   /* creation of PI */
- 181:Core/Src/freertos.c ****   PIHandle = osThreadNew(StartTask02, NULL, &PI_attributes);
- 182:Core/Src/freertos.c **** 
- 183:Core/Src/freertos.c ****   /* creation of ModbusTask */
- 184:Core/Src/freertos.c ****   ModbusTaskHandle = osThreadNew(StartModbusTask, NULL, &ModbusTask_attributes);
+ 144:Core/Src/freertos.c ****     output = pi->out_max;
+ 145:Core/Src/freertos.c ****   } else if (output < pi->out_min)
+ 146:Core/Src/freertos.c ****   {
+ 147:Core/Src/freertos.c ****     output = pi->out_min;
+ 148:Core/Src/freertos.c ****   }
+ 149:Core/Src/freertos.c **** 
+ 150:Core/Src/freertos.c ****   return output;
+ 151:Core/Src/freertos.c **** }
+ 152:Core/Src/freertos.c **** /* USER CODE END FunctionPrototypes */
+ 153:Core/Src/freertos.c **** 
+ 154:Core/Src/freertos.c **** void StartDefaultTask(void *argument);
+ 155:Core/Src/freertos.c **** void StartTask02(void *argument);
+ 156:Core/Src/freertos.c **** void StartModbusTask(void *argument);
+ 157:Core/Src/freertos.c **** 
+ 158:Core/Src/freertos.c **** extern void MX_USB_DEVICE_Init(void);
+ 159:Core/Src/freertos.c **** void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
+ 160:Core/Src/freertos.c **** 
+ 161:Core/Src/freertos.c **** /**
+ 162:Core/Src/freertos.c ****   * @brief  FreeRTOS initialization
+ 163:Core/Src/freertos.c ****   * @param  None
+ 164:Core/Src/freertos.c ****   * @retval None
+ 165:Core/Src/freertos.c ****   */
+ 166:Core/Src/freertos.c **** void MX_FREERTOS_Init(void) {
+ 167:Core/Src/freertos.c ****   /* USER CODE BEGIN Init */
+ 168:Core/Src/freertos.c ****   /* USER CODE END Init */
+ 169:Core/Src/freertos.c **** 
+ 170:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_MUTEX */
+ 171:Core/Src/freertos.c ****   /* add mutexes, ... */
+ 172:Core/Src/freertos.c ****   /* USER CODE END RTOS_MUTEX */
+ 173:Core/Src/freertos.c **** 
+ 174:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_SEMAPHORES */
+ 175:Core/Src/freertos.c ****   /* add semaphores, ... */
+ 176:Core/Src/freertos.c ****   /* USER CODE END RTOS_SEMAPHORES */
+ 177:Core/Src/freertos.c **** 
+ 178:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_TIMERS */
+ 179:Core/Src/freertos.c ****   /* start timers, add new ones, ... */
+ 180:Core/Src/freertos.c ****   /* USER CODE END RTOS_TIMERS */
+ 181:Core/Src/freertos.c **** 
+ 182:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_QUEUES */
+ 183:Core/Src/freertos.c ****   /* add queues, ... */
+ 184:Core/Src/freertos.c ****   /* USER CODE END RTOS_QUEUES */
  185:Core/Src/freertos.c **** 
- 186:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_THREADS */
- 187:Core/Src/freertos.c ****   /* add threads, ... */
- 188:Core/Src/freertos.c ****   /* USER CODE END RTOS_THREADS */
+ 186:Core/Src/freertos.c ****   /* Create the thread(s) */
+ 187:Core/Src/freertos.c ****   /* creation of defaultTask */
+ 188:Core/Src/freertos.c ****   defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
  189:Core/Src/freertos.c **** 
- 190:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_EVENTS */
- 191:Core/Src/freertos.c ****   /* add events, ... */
- 192:Core/Src/freertos.c ****   /* USER CODE END RTOS_EVENTS */
+ 190:Core/Src/freertos.c ****   /* creation of PI */
+ 191:Core/Src/freertos.c ****   PIHandle = osThreadNew(StartTask02, NULL, &PI_attributes);
+ 192:Core/Src/freertos.c ****   HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
  193:Core/Src/freertos.c **** 
- 194:Core/Src/freertos.c **** }
- 195:Core/Src/freertos.c **** 
- 196:Core/Src/freertos.c **** /* USER CODE BEGIN Header_StartDefaultTask */
- 197:Core/Src/freertos.c **** /**
- 198:Core/Src/freertos.c ****   * @brief  Function implementing the defaultTask thread.
- 199:Core/Src/freertos.c ****   * @param  argument: Not used
- 200:Core/Src/freertos.c ****   * @retval None
-ARM GAS  /tmp/cc7OOElq.s 			page 5
+ 194:Core/Src/freertos.c ****   /* creation of ModbusTask */
+ 195:Core/Src/freertos.c ****   ModbusTaskHandle = osThreadNew(StartModbusTask, NULL, &ModbusTask_attributes);
+ 196:Core/Src/freertos.c **** 
+ 197:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_THREADS */
+ 198:Core/Src/freertos.c ****   /* add threads, ... */
+ 199:Core/Src/freertos.c ****   /* USER CODE END RTOS_THREADS */
+ 200:Core/Src/freertos.c **** 
+ARM GAS  /tmp/cciZBHph.s 			page 5
 
 
- 201:Core/Src/freertos.c ****   */
- 202:Core/Src/freertos.c **** /* USER CODE END Header_StartDefaultTask */
- 203:Core/Src/freertos.c **** void StartDefaultTask(void *argument)
- 204:Core/Src/freertos.c **** {
-  30              		.loc 1 204 1 view -0
+ 201:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_EVENTS */
+ 202:Core/Src/freertos.c ****   /* add events, ... */
+ 203:Core/Src/freertos.c ****   /* USER CODE END RTOS_EVENTS */
+ 204:Core/Src/freertos.c **** 
+ 205:Core/Src/freertos.c **** }
+ 206:Core/Src/freertos.c **** 
+ 207:Core/Src/freertos.c **** /* USER CODE BEGIN Header_StartDefaultTask */
+ 208:Core/Src/freertos.c **** /**
+ 209:Core/Src/freertos.c ****   * @brief  Function implementing the defaultTask thread.
+ 210:Core/Src/freertos.c ****   * @param  argument: Not used
+ 211:Core/Src/freertos.c ****   * @retval None
+ 212:Core/Src/freertos.c ****   */
+ 213:Core/Src/freertos.c **** /* USER CODE END Header_StartDefaultTask */
+ 214:Core/Src/freertos.c **** void StartDefaultTask(void *argument)
+ 215:Core/Src/freertos.c **** {
+  30              		.loc 1 215 1 view -0
   31              		.cfi_startproc
   32              		@ Volatile: function does not return.
   33              		@ args = 0, pretend = 0, frame = 0
   34              		@ frame_needed = 0, uses_anonymous_args = 0
-  35              		.loc 1 204 1 is_stmt 0 view .LVU1
+  35              		.loc 1 215 1 is_stmt 0 view .LVU1
   36 0000 08B5     		push	{r3, lr}
   37              	.LCFI0:
   38              		.cfi_def_cfa_offset 8
   39              		.cfi_offset 3, -8
   40              		.cfi_offset 14, -4
- 205:Core/Src/freertos.c ****   /* init code for USB_DEVICE */
- 206:Core/Src/freertos.c ****   MX_USB_DEVICE_Init();
-  41              		.loc 1 206 3 is_stmt 1 view .LVU2
+ 216:Core/Src/freertos.c ****   /* init code for USB_DEVICE */
+ 217:Core/Src/freertos.c ****   MX_USB_DEVICE_Init();
+  41              		.loc 1 217 3 is_stmt 1 view .LVU2
   42 0002 FFF7FEFF 		bl	MX_USB_DEVICE_Init
   43              	.LVL1:
   44              	.L2:
- 207:Core/Src/freertos.c ****   /* USER CODE BEGIN StartDefaultTask */
- 208:Core/Src/freertos.c ****   /* Infinite loop */
- 209:Core/Src/freertos.c ****   for(;;)
-  45              		.loc 1 209 3 view .LVU3
- 210:Core/Src/freertos.c ****   {
- 211:Core/Src/freertos.c ****     osDelay(1);
-  46              		.loc 1 211 5 discriminator 1 view .LVU4
+ 218:Core/Src/freertos.c ****   /* USER CODE BEGIN StartDefaultTask */
+ 219:Core/Src/freertos.c ****   /* Infinite loop */
+ 220:Core/Src/freertos.c ****   for(;;)
+  45              		.loc 1 220 3 view .LVU3
+ 221:Core/Src/freertos.c ****   {
+ 222:Core/Src/freertos.c ****     osDelay(1);
+  46              		.loc 1 222 5 discriminator 1 view .LVU4
   47 0006 0120     		movs	r0, #1
   48 0008 FFF7FEFF 		bl	osDelay
   49              	.LVL2:
- 209:Core/Src/freertos.c ****   {
-  50              		.loc 1 209 3 view .LVU5
+ 220:Core/Src/freertos.c ****   {
+  50              		.loc 1 220 3 view .LVU5
   51 000c FBE7     		b	.L2
   52              		.cfi_endproc
   53              	.LFE144:
@@ -286,887 +297,1273 @@ ARM GAS  /tmp/cc7OOElq.s 			page 1
   62              	PI_Update:
   63              	.LVL3:
   64              	.LFB142:
- 119:Core/Src/freertos.c ****   float error = setpoint - measure;
-  65              		.loc 1 119 1 view -0
+ 127:Core/Src/freertos.c ****   float error = setpoint - measure;
+ARM GAS  /tmp/cciZBHph.s 			page 6
+
+
+  65              		.loc 1 127 1 view -0
   66              		.cfi_startproc
   67              		@ args = 0, pretend = 0, frame = 0
   68              		@ frame_needed = 0, uses_anonymous_args = 0
   69              		@ link register save eliminated.
- 120:Core/Src/freertos.c **** 
-  70              		.loc 1 120 3 view .LVU7
- 120:Core/Src/freertos.c **** 
-  71              		.loc 1 120 9 is_stmt 0 view .LVU8
-  72 0000 70EE600A 		vsub.f32	s1, s0, s1
+ 128:Core/Src/freertos.c **** 
+  70              		.loc 1 128 3 view .LVU7
+ 128:Core/Src/freertos.c **** 
+  71              		.loc 1 128 9 is_stmt 0 view .LVU8
+  72 0000 30EE600A 		vsub.f32	s0, s0, s1
   73              	.LVL4:
-ARM GAS  /tmp/cc7OOElq.s 			page 6
-
-
- 122:Core/Src/freertos.c ****   float temp_integral = pi->integral_sum + (pi->Ki * pi->Ts * error);
-  74              		.loc 1 122 3 is_stmt 1 view .LVU9
- 122:Core/Src/freertos.c ****   float temp_integral = pi->integral_sum + (pi->Ki * pi->Ts * error);
-  75              		.loc 1 122 19 is_stmt 0 view .LVU10
-  76 0004 D0ED017A 		vldr.32	s15, [r0, #4]
- 122:Core/Src/freertos.c ****   float temp_integral = pi->integral_sum + (pi->Ki * pi->Ts * error);
-  77              		.loc 1 122 9 view .LVU11
-  78 0008 67EEA07A 		vmul.f32	s15, s15, s1
+ 130:Core/Src/freertos.c ****   float temp_integral = pi->integral_sum + (pi->Ki * pi->Ts * error);
+  74              		.loc 1 130 3 is_stmt 1 view .LVU9
+ 130:Core/Src/freertos.c ****   float temp_integral = pi->integral_sum + (pi->Ki * pi->Ts * error);
+  75              		.loc 1 130 19 is_stmt 0 view .LVU10
+  76 0004 D0ED016A 		vldr.32	s13, [r0, #4]
+ 130:Core/Src/freertos.c ****   float temp_integral = pi->integral_sum + (pi->Ki * pi->Ts * error);
+  77              		.loc 1 130 9 view .LVU11
+  78 0008 66EE806A 		vmul.f32	s13, s13, s0
   79              	.LVL5:
- 123:Core/Src/freertos.c **** 
-  80              		.loc 1 123 3 is_stmt 1 view .LVU12
- 123:Core/Src/freertos.c **** 
-  81              		.loc 1 123 27 is_stmt 0 view .LVU13
-  82 000c D0ED056A 		vldr.32	s13, [r0, #20]
- 123:Core/Src/freertos.c **** 
-  83              		.loc 1 123 47 view .LVU14
-  84 0010 90ED007A 		vldr.32	s14, [r0]
- 123:Core/Src/freertos.c **** 
-  85              		.loc 1 123 56 view .LVU15
+ 131:Core/Src/freertos.c **** 
+  80              		.loc 1 131 3 is_stmt 1 view .LVU12
+ 131:Core/Src/freertos.c **** 
+  81              		.loc 1 131 27 is_stmt 0 view .LVU13
+  82 000c 90ED057A 		vldr.32	s14, [r0, #20]
+ 131:Core/Src/freertos.c **** 
+  83              		.loc 1 131 47 view .LVU14
+  84 0010 D0ED007A 		vldr.32	s15, [r0]
+ 131:Core/Src/freertos.c **** 
+  85              		.loc 1 131 56 view .LVU15
   86 0014 90ED026A 		vldr.32	s12, [r0, #8]
- 123:Core/Src/freertos.c **** 
-  87              		.loc 1 123 52 view .LVU16
-  88 0018 27EE067A 		vmul.f32	s14, s14, s12
- 123:Core/Src/freertos.c **** 
-  89              		.loc 1 123 61 view .LVU17
-  90 001c 27EE207A 		vmul.f32	s14, s14, s1
- 123:Core/Src/freertos.c **** 
-  91              		.loc 1 123 9 view .LVU18
-  92 0020 36EE877A 		vadd.f32	s14, s13, s14
+ 131:Core/Src/freertos.c **** 
+  87              		.loc 1 131 52 view .LVU16
+  88 0018 67EE867A 		vmul.f32	s15, s15, s12
+ 131:Core/Src/freertos.c **** 
+  89              		.loc 1 131 61 view .LVU17
+  90 001c 67EE807A 		vmul.f32	s15, s15, s0
+ 131:Core/Src/freertos.c **** 
+  91              		.loc 1 131 9 view .LVU18
+  92 0020 37EE277A 		vadd.f32	s14, s14, s15
   93              	.LVL6:
- 125:Core/Src/freertos.c ****   if (output > pi->out_max) {
-  94              		.loc 1 125 3 is_stmt 1 view .LVU19
- 125:Core/Src/freertos.c ****   if (output > pi->out_max) {
-  95              		.loc 1 125 9 is_stmt 0 view .LVU20
-  96 0024 77EE877A 		vadd.f32	s15, s15, s14
+ 133:Core/Src/freertos.c ****   {
+  94              		.loc 1 133 3 is_stmt 1 view .LVU19
+ 133:Core/Src/freertos.c ****   {
+  95              		.loc 1 133 25 is_stmt 0 view .LVU20
+  96 0024 90ED030A 		vldr.32	s0, [r0, #12]
   97              	.LVL7:
- 126:Core/Src/freertos.c ****     output = pi->out_max;
-  98              		.loc 1 126 3 is_stmt 1 view .LVU21
- 126:Core/Src/freertos.c ****     output = pi->out_max;
-  99              		.loc 1 126 18 is_stmt 0 view .LVU22
- 100 0028 90ED030A 		vldr.32	s0, [r0, #12]
- 101              	.LVL8:
- 126:Core/Src/freertos.c ****     output = pi->out_max;
- 102              		.loc 1 126 6 view .LVU23
- 103 002c B4EEE70A 		vcmpe.f32	s0, s15
- 104 0030 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
- 105 0034 08D5     		bpl	.L16
- 127:Core/Src/freertos.c ****     if (error < 0.0f) {
- 106              		.loc 1 127 5 is_stmt 1 view .LVU24
- 107              	.LVL9:
- 128:Core/Src/freertos.c ****       pi->integral_sum = temp_integral;
- 108              		.loc 1 128 5 view .LVU25
- 128:Core/Src/freertos.c ****       pi->integral_sum = temp_integral;
- 109              		.loc 1 128 8 is_stmt 0 view .LVU26
- 110 0036 F5EEC00A 		vcmpe.f32	s1, #0
- 111 003a F1EE10FA 		vmrs	APSR_nzcv, FPSCR
- 112 003e 00D4     		bmi	.L18
-ARM GAS  /tmp/cc7OOElq.s 			page 7
+ 133:Core/Src/freertos.c ****   {
+  98              		.loc 1 133 6 view .LVU21
+  99 0028 B4EEC70A 		vcmpe.f32	s0, s14
+ 100 002c F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 101 0030 09D4     		bmi	.L7
+ 136:Core/Src/freertos.c ****   {
+ 102              		.loc 1 136 9 is_stmt 1 view .LVU22
+ 136:Core/Src/freertos.c ****   {
+ 103              		.loc 1 136 31 is_stmt 0 view .LVU23
+ 104 0032 D0ED047A 		vldr.32	s15, [r0, #16]
+ARM GAS  /tmp/cciZBHph.s 			page 7
 
 
- 113              	.LVL10:
- 114              	.L4:
- 141:Core/Src/freertos.c **** /* USER CODE END FunctionPrototypes */
- 115              		.loc 1 141 1 view .LVU27
- 116 0040 7047     		bx	lr
- 117              	.LVL11:
- 118              	.L18:
- 129:Core/Src/freertos.c ****     }
- 119              		.loc 1 129 7 is_stmt 1 view .LVU28
- 129:Core/Src/freertos.c ****     }
- 120              		.loc 1 129 24 is_stmt 0 view .LVU29
- 121 0042 80ED057A 		vstr.32	s14, [r0, #20]
- 122 0046 7047     		bx	lr
- 123              	.LVL12:
- 124              	.L16:
- 131:Core/Src/freertos.c ****     output = pi->out_min;
- 125              		.loc 1 131 10 is_stmt 1 view .LVU30
- 131:Core/Src/freertos.c ****     output = pi->out_min;
- 126              		.loc 1 131 25 is_stmt 0 view .LVU31
- 127 0048 90ED040A 		vldr.32	s0, [r0, #16]
- 131:Core/Src/freertos.c ****     output = pi->out_min;
- 128              		.loc 1 131 13 view .LVU32
- 129 004c B4EEE70A 		vcmpe.f32	s0, s15
- 130 0050 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
- 131 0054 07DD     		ble	.L17
- 132:Core/Src/freertos.c ****     if (error > 0.0f) {
- 132              		.loc 1 132 5 is_stmt 1 view .LVU33
- 133              	.LVL13:
- 133:Core/Src/freertos.c ****       pi->integral_sum = temp_integral;
- 134              		.loc 1 133 5 view .LVU34
- 133:Core/Src/freertos.c ****       pi->integral_sum = temp_integral;
- 135              		.loc 1 133 8 is_stmt 0 view .LVU35
- 136 0056 F5EEC00A 		vcmpe.f32	s1, #0
- 137 005a F1EE10FA 		vmrs	APSR_nzcv, FPSCR
- 138 005e EFDD     		ble	.L4
- 134:Core/Src/freertos.c ****     }
- 139              		.loc 1 134 7 is_stmt 1 view .LVU36
- 134:Core/Src/freertos.c ****     }
- 140              		.loc 1 134 24 is_stmt 0 view .LVU37
- 141 0060 80ED057A 		vstr.32	s14, [r0, #20]
- 142 0064 7047     		bx	lr
- 143              	.LVL14:
- 144              	.L17:
- 137:Core/Src/freertos.c ****   }
- 145              		.loc 1 137 5 is_stmt 1 view .LVU38
- 137:Core/Src/freertos.c ****   }
- 146              		.loc 1 137 22 is_stmt 0 view .LVU39
- 147 0066 80ED057A 		vstr.32	s14, [r0, #20]
- 125:Core/Src/freertos.c ****   if (output > pi->out_max) {
- 148              		.loc 1 125 9 view .LVU40
- 149 006a B0EE670A 		vmov.f32	s0, s15
- 150              	.LVL15:
- 140:Core/Src/freertos.c **** }
- 151              		.loc 1 140 3 is_stmt 1 view .LVU41
- 140:Core/Src/freertos.c **** }
- 152              		.loc 1 140 10 is_stmt 0 view .LVU42
- 153 006e E7E7     		b	.L4
-ARM GAS  /tmp/cc7OOElq.s 			page 8
+ 136:Core/Src/freertos.c ****   {
+ 105              		.loc 1 136 12 view .LVU24
+ 106 0036 F4EEC77A 		vcmpe.f32	s15, s14
+ 107 003a F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 108 003e 04DC     		bgt	.L5
+ 131:Core/Src/freertos.c **** 
+ 109              		.loc 1 131 9 view .LVU25
+ 110 0040 F0EE477A 		vmov.f32	s15, s14
+ 111 0044 01E0     		b	.L5
+ 112              	.L7:
+ 135:Core/Src/freertos.c ****   }else if (temp_integral < pi->out_min)
+ 113              		.loc 1 135 19 view .LVU26
+ 114 0046 F0EE407A 		vmov.f32	s15, s0
+ 115              	.L5:
+ 116              	.LVL8:
+ 140:Core/Src/freertos.c **** 
+ 117              		.loc 1 140 3 is_stmt 1 view .LVU27
+ 140:Core/Src/freertos.c **** 
+ 118              		.loc 1 140 20 is_stmt 0 view .LVU28
+ 119 004a C0ED057A 		vstr.32	s15, [r0, #20]
+ 142:Core/Src/freertos.c ****   if (output > pi->out_max) {
+ 120              		.loc 1 142 3 is_stmt 1 view .LVU29
+ 142:Core/Src/freertos.c ****   if (output > pi->out_max) {
+ 121              		.loc 1 142 9 is_stmt 0 view .LVU30
+ 122 004e 77EEA67A 		vadd.f32	s15, s15, s13
+ 123              	.LVL9:
+ 143:Core/Src/freertos.c ****     output = pi->out_max;
+ 124              		.loc 1 143 3 is_stmt 1 view .LVU31
+ 143:Core/Src/freertos.c ****     output = pi->out_max;
+ 125              		.loc 1 143 6 is_stmt 0 view .LVU32
+ 126 0052 B4EEE70A 		vcmpe.f32	s0, s15
+ 127 0056 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 128 005a 08D4     		bmi	.L4
+ 145:Core/Src/freertos.c ****   {
+ 129              		.loc 1 145 10 is_stmt 1 view .LVU33
+ 145:Core/Src/freertos.c ****   {
+ 130              		.loc 1 145 25 is_stmt 0 view .LVU34
+ 131 005c 90ED040A 		vldr.32	s0, [r0, #16]
+ 145:Core/Src/freertos.c ****   {
+ 132              		.loc 1 145 13 view .LVU35
+ 133 0060 B4EEE70A 		vcmpe.f32	s0, s15
+ 134 0064 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 135 0068 01DC     		bgt	.L4
+ 142:Core/Src/freertos.c ****   if (output > pi->out_max) {
+ 136              		.loc 1 142 9 view .LVU36
+ 137 006a B0EE670A 		vmov.f32	s0, s15
+ 150:Core/Src/freertos.c **** }
+ 138              		.loc 1 150 3 is_stmt 1 view .LVU37
+ 139              	.LVL10:
+ 140              	.L4:
+ 151:Core/Src/freertos.c **** /* USER CODE END FunctionPrototypes */
+ 141              		.loc 1 151 1 is_stmt 0 view .LVU38
+ 142 006e 7047     		bx	lr
+ 143              		.cfi_endproc
+ 144              	.LFE142:
+ 146              		.section	.text.StartTask02,"ax",%progbits
+ 147              		.align	1
+ARM GAS  /tmp/cciZBHph.s 			page 8
 
 
- 154              		.cfi_endproc
- 155              	.LFE142:
- 157              		.section	.rodata.StartTask02.str1.4,"aMS",%progbits,1
- 158              		.align	2
- 159              	.LC0:
- 160 0000 252E3266 		.ascii	"%.2f\012\000"
- 160      0A00
- 161              		.global	__aeabi_f2d
- 162              		.section	.text.StartTask02,"ax",%progbits
- 163              		.align	1
- 164              		.global	StartTask02
- 165              		.syntax unified
- 166              		.thumb
- 167              		.thumb_func
- 169              	StartTask02:
- 170              	.LVL16:
- 171              	.LFB145:
- 212:Core/Src/freertos.c ****   }
- 213:Core/Src/freertos.c ****   /* USER CODE END StartDefaultTask */
- 214:Core/Src/freertos.c **** }
- 215:Core/Src/freertos.c **** 
- 216:Core/Src/freertos.c **** /* USER CODE BEGIN Header_StartTask02 */
- 217:Core/Src/freertos.c **** /**
- 218:Core/Src/freertos.c **** * @brief Function implementing the PI thread.
- 219:Core/Src/freertos.c **** * @param argument: Not used
- 220:Core/Src/freertos.c **** * @retval None
- 221:Core/Src/freertos.c **** */
- 222:Core/Src/freertos.c **** /* USER CODE END Header_StartTask02 */
- 223:Core/Src/freertos.c **** void StartTask02(void *argument)
- 224:Core/Src/freertos.c **** {
- 172              		.loc 1 224 1 is_stmt 1 view -0
- 173              		.cfi_startproc
- 174              		@ args = 0, pretend = 0, frame = 64
- 175              		@ frame_needed = 0, uses_anonymous_args = 0
- 176              		.loc 1 224 1 is_stmt 0 view .LVU44
- 177 0000 F0B5     		push	{r4, r5, r6, r7, lr}
- 178              	.LCFI1:
- 179              		.cfi_def_cfa_offset 20
- 180              		.cfi_offset 4, -20
- 181              		.cfi_offset 5, -16
- 182              		.cfi_offset 6, -12
- 183              		.cfi_offset 7, -8
- 184              		.cfi_offset 14, -4
- 185 0002 93B0     		sub	sp, sp, #76
- 186              	.LCFI2:
- 187              		.cfi_def_cfa_offset 96
- 225:Core/Src/freertos.c ****   /* USER CODE BEGIN StartTask02 */
- 226:Core/Src/freertos.c ****   /* Infinite loop */
- 227:Core/Src/freertos.c ****   uint32_t tick_count = osKernelGetTickCount();
- 188              		.loc 1 227 3 is_stmt 1 view .LVU45
- 189              		.loc 1 227 25 is_stmt 0 view .LVU46
- 190 0004 FFF7FEFF 		bl	osKernelGetTickCount
- 191              	.LVL17:
- 192              		.loc 1 227 25 view .LVU47
- 193 0008 0746     		mov	r7, r0
- 194              	.LVL18:
- 228:Core/Src/freertos.c ****   const uint32_t task_period = 10U;
-ARM GAS  /tmp/cc7OOElq.s 			page 9
+ 148              		.global	StartTask02
+ 149              		.syntax unified
+ 150              		.thumb
+ 151              		.thumb_func
+ 153              	StartTask02:
+ 154              	.LVL11:
+ 155              	.LFB145:
+ 223:Core/Src/freertos.c ****   }
+ 224:Core/Src/freertos.c ****   /* USER CODE END StartDefaultTask */
+ 225:Core/Src/freertos.c **** }
+ 226:Core/Src/freertos.c **** 
+ 227:Core/Src/freertos.c **** /* USER CODE BEGIN Header_StartTask02 */
+ 228:Core/Src/freertos.c **** /**
+ 229:Core/Src/freertos.c **** * @brief Function implementing the PI thread.
+ 230:Core/Src/freertos.c **** * @param argument: Not used
+ 231:Core/Src/freertos.c **** * @retval None
+ 232:Core/Src/freertos.c **** */
+ 233:Core/Src/freertos.c **** /* USER CODE END Header_StartTask02 */
+ 234:Core/Src/freertos.c **** void StartTask02(void *argument)
+ 235:Core/Src/freertos.c **** {
+ 156              		.loc 1 235 1 is_stmt 1 view -0
+ 157              		.cfi_startproc
+ 158              		@ args = 0, pretend = 0, frame = 8
+ 159              		@ frame_needed = 0, uses_anonymous_args = 0
+ 160              		.loc 1 235 1 is_stmt 0 view .LVU40
+ 161 0000 2DE9F041 		push	{r4, r5, r6, r7, r8, lr}
+ 162              	.LCFI1:
+ 163              		.cfi_def_cfa_offset 24
+ 164              		.cfi_offset 4, -24
+ 165              		.cfi_offset 5, -20
+ 166              		.cfi_offset 6, -16
+ 167              		.cfi_offset 7, -12
+ 168              		.cfi_offset 8, -8
+ 169              		.cfi_offset 14, -4
+ 170 0004 2DED028B 		vpush.64	{d8}
+ 171              	.LCFI2:
+ 172              		.cfi_def_cfa_offset 32
+ 173              		.cfi_offset 80, -32
+ 174              		.cfi_offset 81, -28
+ 175 0008 82B0     		sub	sp, sp, #8
+ 176              	.LCFI3:
+ 177              		.cfi_def_cfa_offset 40
+ 236:Core/Src/freertos.c ****   /* USER CODE BEGIN StartTask02 */
+ 237:Core/Src/freertos.c ****   HAL_UARTEx_ReceiveToIdle_DMA(&huart1, rx_dma_buffer, RX_BUFF_SIZE);
+ 178              		.loc 1 237 3 is_stmt 1 view .LVU41
+ 179 000a 2022     		movs	r2, #32
+ 180 000c 4049     		ldr	r1, .L21
+ 181 000e 4148     		ldr	r0, .L21+4
+ 182              	.LVL12:
+ 183              		.loc 1 237 3 is_stmt 0 view .LVU42
+ 184 0010 FFF7FEFF 		bl	HAL_UARTEx_ReceiveToIdle_DMA
+ 185              	.LVL13:
+ 238:Core/Src/freertos.c ****   /* Infinite loop */
+ 239:Core/Src/freertos.c ****   uint32_t tick_count = osKernelGetTickCount();
+ 186              		.loc 1 239 3 is_stmt 1 view .LVU43
+ 187              		.loc 1 239 25 is_stmt 0 view .LVU44
+ 188 0014 FFF7FEFF 		bl	osKernelGetTickCount
+ARM GAS  /tmp/cciZBHph.s 			page 9
 
 
- 195              		.loc 1 228 3 is_stmt 1 view .LVU48
- 229:Core/Src/freertos.c **** 
- 230:Core/Src/freertos.c ****   float current_speed = 0.0f;
- 196              		.loc 1 230 3 view .LVU49
- 231:Core/Src/freertos.c ****   float control_output = 0.0f;
- 197              		.loc 1 231 3 view .LVU50
- 232:Core/Src/freertos.c **** 
- 233:Core/Src/freertos.c ****   char tx_buffer[32];
- 198              		.loc 1 233 3 view .LVU51
- 234:Core/Src/freertos.c ****   char rx_char;
- 199              		.loc 1 234 3 view .LVU52
- 235:Core/Src/freertos.c ****   char str_buf[16];
- 200              		.loc 1 235 3 view .LVU53
- 236:Core/Src/freertos.c ****   int str_indx = 0;
- 201              		.loc 1 236 3 view .LVU54
- 230:Core/Src/freertos.c ****   float control_output = 0.0f;
- 202              		.loc 1 230 9 is_stmt 0 view .LVU55
- 203 000a DFED467A 		vldr.32	s15, .L38
- 204 000e CDED037A 		vstr.32	s15, [sp, #12]
- 205              		.loc 1 236 7 view .LVU56
- 206 0012 0025     		movs	r5, #0
- 207 0014 42E0     		b	.L27
- 208              	.LVL19:
- 209              	.L37:
- 210              	.LBB2:
- 237:Core/Src/freertos.c **** 
- 238:Core/Src/freertos.c ****   static uint16_t prev_reset_state = 0;
- 239:Core/Src/freertos.c **** 
- 240:Core/Src/freertos.c ****   for(;;)
- 241:Core/Src/freertos.c ****   {
- 242:Core/Src/freertos.c ****     uint32_t target_int = (usRegHoldingBuf[4] << 16) | usRegHoldingBuf[5];
- 243:Core/Src/freertos.c ****     float target_speed = *((float*)&target_int);
- 244:Core/Src/freertos.c **** 
- 245:Core/Src/freertos.c ****     control_output = PI_Update(&conveyor_pi, target_speed, current_speed);
- 246:Core/Src/freertos.c ****     int tx_buf = snprintf(tx_buffer, sizeof(tx_buffer), "%.2f\n", control_output);
- 247:Core/Src/freertos.c ****     HAL_UART_Transmit(&huart1, (uint8_t*)tx_buffer, tx_buf, 2);
- 248:Core/Src/freertos.c **** 
- 249:Core/Src/freertos.c ****     uint32_t rx_start = osKernelGetTickCount();
- 250:Core/Src/freertos.c ****     while ((osKernelGetTickCount() - rx_start) < 5)
- 251:Core/Src/freertos.c ****     {
- 252:Core/Src/freertos.c ****       if (HAL_UART_Receive(&huart1, (uint8_t*)&rx_char, 1, 0) == HAL_OK)
- 253:Core/Src/freertos.c ****       {
- 254:Core/Src/freertos.c ****         if (rx_char == '\n')
- 255:Core/Src/freertos.c ****         {
- 256:Core/Src/freertos.c ****           str_buf[str_indx] = '\0';
- 211              		.loc 1 256 11 is_stmt 1 view .LVU57
- 212              		.loc 1 256 29 is_stmt 0 view .LVU58
- 213 0016 05F14803 		add	r3, r5, #72
- 214 001a 6B44     		add	r3, sp, r3
- 215 001c 0022     		movs	r2, #0
- 216 001e 03F8342C 		strb	r2, [r3, #-52]
- 257:Core/Src/freertos.c ****           if (str_indx > 0)
- 217              		.loc 1 257 11 is_stmt 1 view .LVU59
- 218              		.loc 1 257 14 is_stmt 0 view .LVU60
- 219 0022 9542     		cmp	r5, r2
- 220 0024 01DC     		bgt	.L35
- 258:Core/Src/freertos.c ****           {
-ARM GAS  /tmp/cc7OOElq.s 			page 10
+ 189              	.LVL14:
+ 190 0018 0746     		mov	r7, r0
+ 191              	.LVL15:
+ 240:Core/Src/freertos.c ****   const uint32_t task_period = 10U;
+ 192              		.loc 1 240 3 is_stmt 1 view .LVU45
+ 241:Core/Src/freertos.c **** 
+ 242:Core/Src/freertos.c **** 
+ 243:Core/Src/freertos.c ****   float control_output = 0.0f;
+ 193              		.loc 1 243 3 view .LVU46
+ 244:Core/Src/freertos.c ****   static uint16_t prev_reset_state = 0;
+ 194              		.loc 1 244 3 view .LVU47
+ 245:Core/Src/freertos.c ****   uint32_t init_kp;
+ 195              		.loc 1 245 3 view .LVU48
+ 246:Core/Src/freertos.c ****   memcpy(&init_kp, &conveyor_pi.Kp, sizeof(float));
+ 196              		.loc 1 246 3 view .LVU49
+ 197 001a 3F4A     		ldr	r2, .L21+8
+ 198 001c 5168     		ldr	r1, [r2, #4]
+ 199              	.LVL16:
+ 247:Core/Src/freertos.c ****   usRegHoldingBuf[7] = (init_kp >> 16) & 0xFFFF;
+ 200              		.loc 1 247 3 view .LVU50
+ 201              		.loc 1 247 33 is_stmt 0 view .LVU51
+ 202 001e 080C     		lsrs	r0, r1, #16
+ 203              	.LVL17:
+ 204              		.loc 1 247 22 view .LVU52
+ 205 0020 3E4B     		ldr	r3, .L21+12
+ 206 0022 D881     		strh	r0, [r3, #14]	@ movhi
+ 248:Core/Src/freertos.c ****   usRegHoldingBuf[8] = init_kp & 0xFFFF;
+ 207              		.loc 1 248 3 is_stmt 1 view .LVU53
+ 208              		.loc 1 248 22 is_stmt 0 view .LVU54
+ 209 0024 1982     		strh	r1, [r3, #16]	@ movhi
+ 249:Core/Src/freertos.c **** 
+ 250:Core/Src/freertos.c ****   uint32_t init_ki;
+ 210              		.loc 1 250 3 is_stmt 1 view .LVU55
+ 251:Core/Src/freertos.c ****   memcpy(&init_ki, &conveyor_pi.Ki, sizeof(float));
+ 211              		.loc 1 251 3 view .LVU56
+ 212 0026 1268     		ldr	r2, [r2]
+ 213              	.LVL18:
+ 252:Core/Src/freertos.c ****   usRegHoldingBuf[9] = (init_ki >> 16) & 0xFFFF;
+ 214              		.loc 1 252 3 view .LVU57
+ 215              		.loc 1 252 33 is_stmt 0 view .LVU58
+ 216 0028 110C     		lsrs	r1, r2, #16
+ 217              	.LVL19:
+ 218              		.loc 1 252 22 view .LVU59
+ 219 002a 5982     		strh	r1, [r3, #18]	@ movhi
+ 253:Core/Src/freertos.c ****   usRegHoldingBuf[10] = init_ki & 0xFFFF;
+ 220              		.loc 1 253 3 is_stmt 1 view .LVU60
+ 221              		.loc 1 253 23 is_stmt 0 view .LVU61
+ 222 002c 9A82     		strh	r2, [r3, #20]	@ movhi
+ 223 002e 49E0     		b	.L15
+ 224              	.LVL20:
+ 225              	.L20:
+ 226              	.LBB2:
+ 227              	.LBB3:
+ 254:Core/Src/freertos.c **** 
+ 255:Core/Src/freertos.c **** 
+ 256:Core/Src/freertos.c ****   for(;;)
+ 257:Core/Src/freertos.c ****   {
+ARM GAS  /tmp/cciZBHph.s 			page 10
 
 
- 259:Core/Src/freertos.c ****             float parsed = strtof(str_buf, NULL);
- 260:Core/Src/freertos.c ****             if (parsed >= 0.0f && parsed < 1000.0f)
- 261:Core/Src/freertos.c ****             {
- 262:Core/Src/freertos.c ****               current_speed = parsed;
- 263:Core/Src/freertos.c ****             }
- 264:Core/Src/freertos.c ****           }
- 265:Core/Src/freertos.c ****           str_indx = 0;
- 221              		.loc 1 265 20 view .LVU61
- 222 0026 0025     		movs	r5, #0
- 223              	.LVL20:
- 224              		.loc 1 265 20 view .LVU62
- 225 0028 59E0     		b	.L20
- 226              	.LVL21:
- 227              	.L35:
- 228              	.LBB3:
- 259:Core/Src/freertos.c ****             if (parsed >= 0.0f && parsed < 1000.0f)
- 229              		.loc 1 259 13 is_stmt 1 view .LVU63
- 259:Core/Src/freertos.c ****             if (parsed >= 0.0f && parsed < 1000.0f)
- 230              		.loc 1 259 28 is_stmt 0 view .LVU64
- 231 002a 1146     		mov	r1, r2
- 232 002c 05A8     		add	r0, sp, #20
- 233 002e FFF7FEFF 		bl	strtof
- 234              	.LVL22:
- 260:Core/Src/freertos.c ****             {
- 235              		.loc 1 260 13 is_stmt 1 view .LVU65
- 260:Core/Src/freertos.c ****             {
- 236              		.loc 1 260 16 is_stmt 0 view .LVU66
- 237 0032 B5EEC00A 		vcmpe.f32	s0, #0
- 238 0036 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
- 239 003a 08DB     		blt	.L33
- 260:Core/Src/freertos.c ****             {
- 240              		.loc 1 260 32 discriminator 1 view .LVU67
- 241 003c DFED3A7A 		vldr.32	s15, .L38+4
- 242 0040 B4EEE70A 		vcmpe.f32	s0, s15
- 243 0044 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
- 244 0048 03D4     		bmi	.L30
- 245              	.LBE3:
- 246              		.loc 1 265 20 view .LVU68
- 247 004a 0025     		movs	r5, #0
- 248              	.LVL23:
- 249              		.loc 1 265 20 view .LVU69
- 250 004c 47E0     		b	.L20
- 251              	.LVL24:
- 252              	.L33:
- 253              		.loc 1 265 20 view .LVU70
- 254 004e 0025     		movs	r5, #0
- 255              	.LVL25:
- 256              		.loc 1 265 20 view .LVU71
- 257 0050 45E0     		b	.L20
- 258              	.LVL26:
- 259              	.L30:
- 260              	.LBB4:
- 262:Core/Src/freertos.c ****             }
- 261              		.loc 1 262 29 view .LVU72
- 262 0052 8DED030A 		vstr.32	s0, [sp, #12]
- 263              	.LVL27:
- 262:Core/Src/freertos.c ****             }
-ARM GAS  /tmp/cc7OOElq.s 			page 11
+ 258:Core/Src/freertos.c **** 
+ 259:Core/Src/freertos.c ****     if (new_uart_data_ready)
+ 260:Core/Src/freertos.c ****     {
+ 261:Core/Src/freertos.c **** 
+ 262:Core/Src/freertos.c ****       float parsed = strtof(safe_buffer, NULL);
+ 228              		.loc 1 262 7 is_stmt 1 view .LVU62
+ 229              		.loc 1 262 22 is_stmt 0 view .LVU63
+ 230 0030 0021     		movs	r1, #0
+ 231 0032 3B48     		ldr	r0, .L21+16
+ 232 0034 FFF7FEFF 		bl	strtof
+ 233              	.LVL21:
+ 263:Core/Src/freertos.c ****       if (parsed >= 0.0f && parsed < 1000.0f) {
+ 234              		.loc 1 263 7 is_stmt 1 view .LVU64
+ 235              		.loc 1 263 10 is_stmt 0 view .LVU65
+ 236 0038 B5EEC00A 		vcmpe.f32	s0, #0
+ 237 003c F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 238 0040 09DB     		blt	.L10
+ 239              		.loc 1 263 26 discriminator 1 view .LVU66
+ 240 0042 DFED387A 		vldr.32	s15, .L21+20
+ 241 0046 B4EEE70A 		vcmpe.f32	s0, s15
+ 242 004a F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 243 004e 02D5     		bpl	.L10
+ 264:Core/Src/freertos.c ****         current_speed = parsed;
+ 244              		.loc 1 264 9 is_stmt 1 view .LVU67
+ 245              		.loc 1 264 23 is_stmt 0 view .LVU68
+ 246 0050 354B     		ldr	r3, .L21+24
+ 247 0052 83ED000A 		vstr.32	s0, [r3]
+ 248              	.L10:
+ 265:Core/Src/freertos.c ****       }
+ 266:Core/Src/freertos.c ****       new_uart_data_ready = 0;
+ 249              		.loc 1 266 7 is_stmt 1 view .LVU69
+ 250              		.loc 1 266 27 is_stmt 0 view .LVU70
+ 251 0056 354B     		ldr	r3, .L21+28
+ 252 0058 0022     		movs	r2, #0
+ 253 005a 1A70     		strb	r2, [r3]
+ 254 005c 36E0     		b	.L9
+ 255              	.LVL22:
+ 256              	.L13:
+ 257              		.loc 1 266 27 view .LVU71
+ 258              	.LBE3:
+ 267:Core/Src/freertos.c ****     }
+ 268:Core/Src/freertos.c **** 
+ 269:Core/Src/freertos.c ****     taskENTER_CRITICAL();
+ 270:Core/Src/freertos.c ****     uint32_t target_int = (usRegHoldingBuf[4] << 16) | usRegHoldingBuf[5];
+ 271:Core/Src/freertos.c ****     uint32_t modbus_Kp = (usRegHoldingBuf[7] << 16) | usRegHoldingBuf[8];
+ 272:Core/Src/freertos.c ****     uint32_t modbus_Ki = (usRegHoldingBuf[9] << 16) | usRegHoldingBuf[10];
+ 273:Core/Src/freertos.c ****     taskEXIT_CRITICAL();
+ 274:Core/Src/freertos.c ****     float target_speed,Ki,Kp;
+ 275:Core/Src/freertos.c ****     memcpy(&target_speed, &target_int, sizeof(float));
+ 276:Core/Src/freertos.c ****     memcpy(&Kp,&modbus_Kp,sizeof(float));
+ 277:Core/Src/freertos.c ****     memcpy(&Ki,&modbus_Ki,sizeof(float));
+ 278:Core/Src/freertos.c ****     conveyor_pi.Kp = Kp;
+ 279:Core/Src/freertos.c ****     conveyor_pi.Ki = Ki;
+ 280:Core/Src/freertos.c **** 
+ 281:Core/Src/freertos.c ****     uint16_t current_reset_state = usRegHoldingBuf[6];
+ 282:Core/Src/freertos.c ****     if (current_reset_state != 0)
+ 283:Core/Src/freertos.c ****     {
+ARM GAS  /tmp/cciZBHph.s 			page 11
 
 
- 264              		.loc 1 262 29 view .LVU73
- 265              	.LBE4:
- 266              		.loc 1 265 20 view .LVU74
- 267 0056 0025     		movs	r5, #0
- 268              	.LVL28:
- 269              		.loc 1 265 20 view .LVU75
- 270 0058 41E0     		b	.L20
- 271              	.LVL29:
- 272              	.L31:
- 266:Core/Src/freertos.c ****         }
- 267:Core/Src/freertos.c ****         else if ((rx_char >= '0' && rx_char <= '9') || rx_char == '.')
- 268:Core/Src/freertos.c ****         {
- 269:Core/Src/freertos.c ****           if (str_indx < 15) {
- 270:Core/Src/freertos.c ****             str_buf[str_indx++] = rx_char;
- 271:Core/Src/freertos.c ****           } else {
- 272:Core/Src/freertos.c ****             str_indx = 0;
- 273              		.loc 1 272 22 view .LVU76
- 274 005a 0025     		movs	r5, #0
- 275              	.LVL30:
- 276              		.loc 1 272 22 view .LVU77
- 277 005c 3FE0     		b	.L20
- 278              	.LVL31:
- 279              	.L36:
- 273:Core/Src/freertos.c ****           }
- 274:Core/Src/freertos.c ****         }
- 275:Core/Src/freertos.c ****       }
- 276:Core/Src/freertos.c ****     }
- 277:Core/Src/freertos.c **** 
- 278:Core/Src/freertos.c ****     __HAL_UART_CLEAR_OREFLAG(&huart1);
- 280              		.loc 1 278 5 is_stmt 1 view .LVU78
- 281              	.LBB5:
- 282              		.loc 1 278 5 view .LVU79
- 283 005e 0023     		movs	r3, #0
- 284 0060 0493     		str	r3, [sp, #16]
- 285              		.loc 1 278 5 view .LVU80
- 286 0062 324B     		ldr	r3, .L38+8
- 287 0064 1B68     		ldr	r3, [r3]
- 288 0066 1A68     		ldr	r2, [r3]
- 289 0068 0492     		str	r2, [sp, #16]
- 290              		.loc 1 278 5 view .LVU81
- 291 006a 5B68     		ldr	r3, [r3, #4]
- 292 006c 0493     		str	r3, [sp, #16]
- 293              		.loc 1 278 5 view .LVU82
- 294 006e 049B     		ldr	r3, [sp, #16]
- 295              	.LBE5:
- 296              		.loc 1 278 5 view .LVU83
- 279:Core/Src/freertos.c **** 
- 280:Core/Src/freertos.c ****     uint32_t *y_ptr = (uint32_t*)(&current_speed);
- 297              		.loc 1 280 5 view .LVU84
- 298              	.LVL32:
- 281:Core/Src/freertos.c ****     usRegHoldingBuf[0] = (*y_ptr >> 16) & 0xFFFF;
- 299              		.loc 1 281 5 view .LVU85
- 300              		.loc 1 281 27 is_stmt 0 view .LVU86
- 301 0070 039A     		ldr	r2, [sp, #12]
- 302              		.loc 1 281 34 view .LVU87
- 303 0072 110C     		lsrs	r1, r2, #16
- 304              		.loc 1 281 24 view .LVU88
-ARM GAS  /tmp/cc7OOElq.s 			page 12
-
-
- 305 0074 2E4B     		ldr	r3, .L38+12
- 306 0076 1980     		strh	r1, [r3]	@ movhi
- 282:Core/Src/freertos.c ****     usRegHoldingBuf[1] = *y_ptr & 0xFFFF;
- 307              		.loc 1 282 5 is_stmt 1 view .LVU89
- 308              		.loc 1 282 24 is_stmt 0 view .LVU90
- 309 0078 5A80     		strh	r2, [r3, #2]	@ movhi
- 283:Core/Src/freertos.c **** 
- 284:Core/Src/freertos.c ****     uint32_t *u_ptr = (uint32_t*)(&control_output);
- 310              		.loc 1 284 5 is_stmt 1 view .LVU91
- 311              	.LVL33:
- 285:Core/Src/freertos.c ****     usRegHoldingBuf[2] = (*u_ptr >> 16) & 0xFFFF;
- 312              		.loc 1 285 5 view .LVU92
- 313              		.loc 1 285 34 is_stmt 0 view .LVU93
- 314 007a 320C     		lsrs	r2, r6, #16
- 315              		.loc 1 285 24 view .LVU94
- 316 007c 9A80     		strh	r2, [r3, #4]	@ movhi
- 286:Core/Src/freertos.c ****     usRegHoldingBuf[3] = *u_ptr & 0xFFFF;
- 317              		.loc 1 286 5 is_stmt 1 view .LVU95
- 318              		.loc 1 286 24 is_stmt 0 view .LVU96
- 319 007e DE80     		strh	r6, [r3, #6]	@ movhi
- 287:Core/Src/freertos.c **** 
- 288:Core/Src/freertos.c ****     uint16_t current_reset_state = usRegHoldingBuf[6];
- 320              		.loc 1 288 5 is_stmt 1 view .LVU97
- 321              		.loc 1 288 14 is_stmt 0 view .LVU98
- 322 0080 9B89     		ldrh	r3, [r3, #12]
- 323              	.LVL34:
- 289:Core/Src/freertos.c **** 
- 290:Core/Src/freertos.c ****     if ((current_reset_state != 0) && (prev_reset_state == 0))
- 324              		.loc 1 290 5 is_stmt 1 view .LVU99
- 325              		.loc 1 290 8 is_stmt 0 view .LVU100
- 326 0082 2BB1     		cbz	r3, .L26
- 327              		.loc 1 290 57 discriminator 1 view .LVU101
- 328 0084 2B4A     		ldr	r2, .L38+16
- 329 0086 1288     		ldrh	r2, [r2]
- 330              		.loc 1 290 36 discriminator 1 view .LVU102
- 331 0088 12B9     		cbnz	r2, .L26
+ 284:Core/Src/freertos.c ****       if (prev_reset_state == 0)
+ 285:Core/Src/freertos.c ****       {
+ 286:Core/Src/freertos.c ****         conveyor_pi.integral_sum = 0.0f;
+ 287:Core/Src/freertos.c ****       }
+ 288:Core/Src/freertos.c ****       control_output = 0.0f;
+ 289:Core/Src/freertos.c ****     }
+ 290:Core/Src/freertos.c ****     else
  291:Core/Src/freertos.c ****     {
- 292:Core/Src/freertos.c ****       conveyor_pi.integral_sum = 0.0f;
- 332              		.loc 1 292 7 is_stmt 1 view .LVU103
- 333              		.loc 1 292 32 is_stmt 0 view .LVU104
- 334 008a 2B4A     		ldr	r2, .L38+20
- 335 008c 0021     		movs	r1, #0
- 336 008e 5161     		str	r1, [r2, #20]	@ float
- 337              	.L26:
+ 292:Core/Src/freertos.c ****       control_output = PI_Update(&conveyor_pi, target_speed, current_speed);
+ 259              		.loc 1 292 7 is_stmt 1 view .LVU72
+ 260              		.loc 1 292 24 is_stmt 0 view .LVU73
+ 261 005e 324B     		ldr	r3, .L21+24
+ 262 0060 D3ED000A 		vldr.32	s1, [r3]
+ 263 0064 00EE108A 		vmov	s0, r8
+ 264 0068 2B48     		ldr	r0, .L21+8
+ 265 006a FFF7FEFF 		bl	PI_Update
+ 266              	.LVL23:
+ 267 006e B0EE408A 		vmov.f32	s16, s0
+ 268              	.LVL24:
+ 269              		.loc 1 292 24 view .LVU74
+ 270 0072 01E0     		b	.L14
+ 271              	.LVL25:
+ 272              	.L16:
+ 288:Core/Src/freertos.c ****     }
+ 273              		.loc 1 288 22 view .LVU75
+ 274 0074 9FED2E8A 		vldr.32	s16, .L21+32
+ 275              	.L14:
+ 276              	.LVL26:
  293:Core/Src/freertos.c ****     }
  294:Core/Src/freertos.c ****     prev_reset_state = current_reset_state;
- 338              		.loc 1 294 5 is_stmt 1 view .LVU105
- 339              		.loc 1 294 22 is_stmt 0 view .LVU106
- 340 0090 284A     		ldr	r2, .L38+16
- 341 0092 1380     		strh	r3, [r2]	@ movhi
- 295:Core/Src/freertos.c **** 
- 296:Core/Src/freertos.c ****     tick_count += task_period;
- 342              		.loc 1 296 5 is_stmt 1 view .LVU107
- 343              		.loc 1 296 16 is_stmt 0 view .LVU108
- 344 0094 0A37     		adds	r7, r7, #10
- 345              	.LVL35:
- 297:Core/Src/freertos.c ****     osDelayUntil(tick_count);
-ARM GAS  /tmp/cc7OOElq.s 			page 13
+ 277              		.loc 1 294 5 is_stmt 1 view .LVU76
+ 278              		.loc 1 294 22 is_stmt 0 view .LVU77
+ 279 0078 2E4B     		ldr	r3, .L21+36
+ 280 007a 1C80     		strh	r4, [r3]	@ movhi
+ 295:Core/Src/freertos.c ****     __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, control_output);
+ 281              		.loc 1 295 5 is_stmt 1 view .LVU78
+ 282 007c 2E4B     		ldr	r3, .L21+40
+ 283 007e 1B68     		ldr	r3, [r3]
+ 284 0080 FCEEC87A 		vcvt.u32.f32	s15, s16
+ 285 0084 C3ED0D7A 		vstr.32	s15, [r3, #52]	@ int
+ 296:Core/Src/freertos.c **** 
+ 297:Core/Src/freertos.c ****     uint32_t rx_start = osKernelGetTickCount();
+ 286              		.loc 1 297 5 view .LVU79
+ 287              		.loc 1 297 25 is_stmt 0 view .LVU80
+ 288 0088 FFF7FEFF 		bl	osKernelGetTickCount
+ 289              	.LVL27:
+ 298:Core/Src/freertos.c **** 
+ 299:Core/Src/freertos.c ****     __HAL_UART_CLEAR_OREFLAG(&huart1);
+ 290              		.loc 1 299 5 is_stmt 1 view .LVU81
+ 291              	.LBB4:
+ 292              		.loc 1 299 5 view .LVU82
+ 293 008c 0023     		movs	r3, #0
+ 294 008e 0193     		str	r3, [sp, #4]
+ 295              		.loc 1 299 5 view .LVU83
+ 296 0090 204B     		ldr	r3, .L21+4
+ 297 0092 1B68     		ldr	r3, [r3]
+ 298 0094 1A68     		ldr	r2, [r3]
+ARM GAS  /tmp/cciZBHph.s 			page 12
 
 
- 346              		.loc 1 297 5 is_stmt 1 view .LVU109
- 347 0096 3846     		mov	r0, r7
- 348 0098 FFF7FEFF 		bl	osDelayUntil
- 349              	.LVL36:
- 350              		.loc 1 297 5 is_stmt 0 view .LVU110
- 351              	.LBE2:
- 240:Core/Src/freertos.c ****   {
- 352              		.loc 1 240 3 is_stmt 1 view .LVU111
- 353              	.L27:
- 238:Core/Src/freertos.c **** 
- 354              		.loc 1 238 3 view .LVU112
- 240:Core/Src/freertos.c ****   {
- 355              		.loc 1 240 3 view .LVU113
- 356              	.LBB6:
- 242:Core/Src/freertos.c ****     float target_speed = *((float*)&target_int);
- 357              		.loc 1 242 5 view .LVU114
- 242:Core/Src/freertos.c ****     float target_speed = *((float*)&target_int);
- 358              		.loc 1 242 43 is_stmt 0 view .LVU115
- 359 009c 244B     		ldr	r3, .L38+12
- 360 009e 1A89     		ldrh	r2, [r3, #8]
- 242:Core/Src/freertos.c ****     float target_speed = *((float*)&target_int);
- 361              		.loc 1 242 71 view .LVU116
- 362 00a0 5B89     		ldrh	r3, [r3, #10]
- 363              	.LVL37:
- 243:Core/Src/freertos.c **** 
- 364              		.loc 1 243 5 is_stmt 1 view .LVU117
- 243:Core/Src/freertos.c **** 
- 365              		.loc 1 243 11 is_stmt 0 view .LVU118
- 366 00a2 43EA0243 		orr	r3, r3, r2, lsl #16
- 367              	.LVL38:
- 243:Core/Src/freertos.c **** 
- 368              		.loc 1 243 11 view .LVU119
- 369 00a6 00EE103A 		vmov	s0, r3	@ int
- 370              	.LVL39:
- 245:Core/Src/freertos.c ****     int tx_buf = snprintf(tx_buffer, sizeof(tx_buffer), "%.2f\n", control_output);
- 371              		.loc 1 245 5 is_stmt 1 view .LVU120
- 245:Core/Src/freertos.c ****     int tx_buf = snprintf(tx_buffer, sizeof(tx_buffer), "%.2f\n", control_output);
- 372              		.loc 1 245 22 is_stmt 0 view .LVU121
- 373 00aa DDED030A 		vldr.32	s1, [sp, #12]
- 374 00ae 2248     		ldr	r0, .L38+20
- 375 00b0 FFF7FEFF 		bl	PI_Update
- 376              	.LVL40:
- 245:Core/Src/freertos.c ****     int tx_buf = snprintf(tx_buffer, sizeof(tx_buffer), "%.2f\n", control_output);
- 377              		.loc 1 245 22 view .LVU122
- 378 00b4 10EE106A 		vmov	r6, s0
- 379              	.LVL41:
- 246:Core/Src/freertos.c ****     HAL_UART_Transmit(&huart1, (uint8_t*)tx_buffer, tx_buf, 2);
- 380              		.loc 1 246 5 is_stmt 1 view .LVU123
- 246:Core/Src/freertos.c ****     HAL_UART_Transmit(&huart1, (uint8_t*)tx_buffer, tx_buf, 2);
- 381              		.loc 1 246 18 is_stmt 0 view .LVU124
- 382 00b8 3046     		mov	r0, r6	@ float
- 383 00ba FFF7FEFF 		bl	__aeabi_f2d
- 384              	.LVL42:
- 385 00be CDE90001 		strd	r0, [sp]
- 386 00c2 1E4A     		ldr	r2, .L38+24
- 387 00c4 2021     		movs	r1, #32
- 388 00c6 0AA8     		add	r0, sp, #40
-ARM GAS  /tmp/cc7OOElq.s 			page 14
+ 299 0096 0192     		str	r2, [sp, #4]
+ 300              		.loc 1 299 5 view .LVU84
+ 301 0098 5B68     		ldr	r3, [r3, #4]
+ 302 009a 0193     		str	r3, [sp, #4]
+ 303              		.loc 1 299 5 view .LVU85
+ 304 009c 019B     		ldr	r3, [sp, #4]
+ 305              	.LBE4:
+ 306              		.loc 1 299 5 view .LVU86
+ 300:Core/Src/freertos.c **** 
+ 301:Core/Src/freertos.c ****     taskENTER_CRITICAL();
+ 307              		.loc 1 301 5 view .LVU87
+ 308 009e FFF7FEFF 		bl	vPortEnterCritical
+ 309              	.LVL28:
+ 302:Core/Src/freertos.c ****     uint32_t y_int;
+ 310              		.loc 1 302 5 view .LVU88
+ 303:Core/Src/freertos.c ****     memcpy(&y_int, &current_speed,sizeof(uint32_t));
+ 311              		.loc 1 303 5 view .LVU89
+ 312 00a2 214B     		ldr	r3, .L21+24
+ 313 00a4 1B68     		ldr	r3, [r3]
+ 314              	.LVL29:
+ 304:Core/Src/freertos.c ****     usRegHoldingBuf[0] = (y_int >> 16) & 0xFFFF;
+ 315              		.loc 1 304 5 view .LVU90
+ 316              		.loc 1 304 33 is_stmt 0 view .LVU91
+ 317 00a6 190C     		lsrs	r1, r3, #16
+ 318              		.loc 1 304 24 view .LVU92
+ 319 00a8 1C4A     		ldr	r2, .L21+12
+ 320 00aa 1180     		strh	r1, [r2]	@ movhi
+ 305:Core/Src/freertos.c ****     usRegHoldingBuf[1] = y_int & 0xFFFF;
+ 321              		.loc 1 305 5 is_stmt 1 view .LVU93
+ 322              		.loc 1 305 24 is_stmt 0 view .LVU94
+ 323 00ac 5380     		strh	r3, [r2, #2]	@ movhi
+ 306:Core/Src/freertos.c **** 
+ 307:Core/Src/freertos.c ****     uint32_t u_int;
+ 324              		.loc 1 307 5 is_stmt 1 view .LVU95
+ 308:Core/Src/freertos.c ****     memcpy(&u_int, &control_output, sizeof(uint32_t));
+ 325              		.loc 1 308 5 view .LVU96
+ 326 00ae 18EE103A 		vmov	r3, s16	@ int
+ 327              	.LVL30:
+ 309:Core/Src/freertos.c ****     usRegHoldingBuf[2] = (u_int >> 16) & 0xFFFF;
+ 328              		.loc 1 309 5 view .LVU97
+ 329              		.loc 1 309 33 is_stmt 0 view .LVU98
+ 330 00b2 190C     		lsrs	r1, r3, #16
+ 331              		.loc 1 309 24 view .LVU99
+ 332 00b4 9180     		strh	r1, [r2, #4]	@ movhi
+ 310:Core/Src/freertos.c ****     usRegHoldingBuf[3] = u_int & 0xFFFF;
+ 333              		.loc 1 310 5 is_stmt 1 view .LVU100
+ 334              		.loc 1 310 24 is_stmt 0 view .LVU101
+ 335 00b6 D380     		strh	r3, [r2, #6]	@ movhi
+ 311:Core/Src/freertos.c **** 
+ 312:Core/Src/freertos.c ****     taskEXIT_CRITICAL();
+ 336              		.loc 1 312 5 is_stmt 1 view .LVU102
+ 337 00b8 FFF7FEFF 		bl	vPortExitCritical
+ 338              	.LVL31:
+ 313:Core/Src/freertos.c **** 
+ 314:Core/Src/freertos.c ****     tick_count += task_period;
+ 339              		.loc 1 314 5 view .LVU103
+ 340              		.loc 1 314 16 is_stmt 0 view .LVU104
+ARM GAS  /tmp/cciZBHph.s 			page 13
 
 
- 389 00c8 FFF7FEFF 		bl	snprintf
- 390              	.LVL43:
- 247:Core/Src/freertos.c **** 
- 391              		.loc 1 247 5 is_stmt 1 view .LVU125
- 392 00cc 0223     		movs	r3, #2
- 393 00ce 82B2     		uxth	r2, r0
- 394 00d0 0AA9     		add	r1, sp, #40
- 395 00d2 1648     		ldr	r0, .L38+8
- 396              	.LVL44:
- 247:Core/Src/freertos.c **** 
- 397              		.loc 1 247 5 is_stmt 0 view .LVU126
- 398 00d4 FFF7FEFF 		bl	HAL_UART_Transmit
- 399              	.LVL45:
- 249:Core/Src/freertos.c ****     while ((osKernelGetTickCount() - rx_start) < 5)
- 400              		.loc 1 249 5 is_stmt 1 view .LVU127
- 249:Core/Src/freertos.c ****     while ((osKernelGetTickCount() - rx_start) < 5)
- 401              		.loc 1 249 25 is_stmt 0 view .LVU128
- 402 00d8 FFF7FEFF 		bl	osKernelGetTickCount
- 403              	.LVL46:
- 404 00dc 0446     		mov	r4, r0
- 405              	.LVL47:
- 250:Core/Src/freertos.c ****     {
- 406              		.loc 1 250 5 is_stmt 1 view .LVU129
- 407              	.L20:
- 250:Core/Src/freertos.c ****     {
- 408              		.loc 1 250 48 view .LVU130
- 250:Core/Src/freertos.c ****     {
- 409              		.loc 1 250 13 is_stmt 0 view .LVU131
- 410 00de FFF7FEFF 		bl	osKernelGetTickCount
- 411              	.LVL48:
- 250:Core/Src/freertos.c ****     {
- 412              		.loc 1 250 36 discriminator 1 view .LVU132
- 413 00e2 001B     		subs	r0, r0, r4
- 250:Core/Src/freertos.c ****     {
- 414              		.loc 1 250 48 discriminator 1 view .LVU133
- 415 00e4 0428     		cmp	r0, #4
- 416 00e6 BAD8     		bhi	.L36
- 252:Core/Src/freertos.c ****       {
- 417              		.loc 1 252 7 is_stmt 1 view .LVU134
- 252:Core/Src/freertos.c ****       {
- 418              		.loc 1 252 11 is_stmt 0 view .LVU135
- 419 00e8 0023     		movs	r3, #0
- 420 00ea 0122     		movs	r2, #1
- 421 00ec 0DF12701 		add	r1, sp, #39
- 422 00f0 0E48     		ldr	r0, .L38+8
- 423 00f2 FFF7FEFF 		bl	HAL_UART_Receive
- 424              	.LVL49:
- 252:Core/Src/freertos.c ****       {
- 425              		.loc 1 252 10 discriminator 1 view .LVU136
- 426 00f6 0028     		cmp	r0, #0
- 427 00f8 F1D1     		bne	.L20
- 254:Core/Src/freertos.c ****         {
- 428              		.loc 1 254 9 is_stmt 1 view .LVU137
- 254:Core/Src/freertos.c ****         {
- 429              		.loc 1 254 21 is_stmt 0 view .LVU138
- 430 00fa 9DF82730 		ldrb	r3, [sp, #39]	@ zero_extendqisi2
- 254:Core/Src/freertos.c ****         {
-ARM GAS  /tmp/cc7OOElq.s 			page 15
+ 341 00bc 0A37     		adds	r7, r7, #10
+ 342              	.LVL32:
+ 315:Core/Src/freertos.c ****     osDelayUntil(tick_count);
+ 343              		.loc 1 315 5 is_stmt 1 view .LVU105
+ 344 00be 3846     		mov	r0, r7
+ 345 00c0 FFF7FEFF 		bl	osDelayUntil
+ 346              	.LVL33:
+ 347              	.LBE2:
+ 256:Core/Src/freertos.c ****   {
+ 348              		.loc 1 256 3 view .LVU106
+ 349              	.L15:
+ 256:Core/Src/freertos.c ****   {
+ 350              		.loc 1 256 3 view .LVU107
+ 351              	.LBB5:
+ 259:Core/Src/freertos.c ****     {
+ 352              		.loc 1 259 5 view .LVU108
+ 259:Core/Src/freertos.c ****     {
+ 353              		.loc 1 259 9 is_stmt 0 view .LVU109
+ 354 00c4 194B     		ldr	r3, .L21+28
+ 355 00c6 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 259:Core/Src/freertos.c ****     {
+ 356              		.loc 1 259 8 view .LVU110
+ 357 00c8 002B     		cmp	r3, #0
+ 358 00ca B1D1     		bne	.L20
+ 359              	.L9:
+ 269:Core/Src/freertos.c ****     uint32_t target_int = (usRegHoldingBuf[4] << 16) | usRegHoldingBuf[5];
+ 360              		.loc 1 269 5 is_stmt 1 view .LVU111
+ 361 00cc FFF7FEFF 		bl	vPortEnterCritical
+ 362              	.LVL34:
+ 270:Core/Src/freertos.c ****     uint32_t modbus_Kp = (usRegHoldingBuf[7] << 16) | usRegHoldingBuf[8];
+ 363              		.loc 1 270 5 view .LVU112
+ 270:Core/Src/freertos.c ****     uint32_t modbus_Kp = (usRegHoldingBuf[7] << 16) | usRegHoldingBuf[8];
+ 364              		.loc 1 270 43 is_stmt 0 view .LVU113
+ 365 00d0 124C     		ldr	r4, .L21+12
+ 366 00d2 2389     		ldrh	r3, [r4, #8]
+ 270:Core/Src/freertos.c ****     uint32_t modbus_Kp = (usRegHoldingBuf[7] << 16) | usRegHoldingBuf[8];
+ 367              		.loc 1 270 71 view .LVU114
+ 368 00d4 B4F80A80 		ldrh	r8, [r4, #10]
+ 270:Core/Src/freertos.c ****     uint32_t modbus_Kp = (usRegHoldingBuf[7] << 16) | usRegHoldingBuf[8];
+ 369              		.loc 1 270 54 view .LVU115
+ 370 00d8 48EA0348 		orr	r8, r8, r3, lsl #16
+ 371              	.LVL35:
+ 271:Core/Src/freertos.c ****     uint32_t modbus_Ki = (usRegHoldingBuf[9] << 16) | usRegHoldingBuf[10];
+ 372              		.loc 1 271 5 is_stmt 1 view .LVU116
+ 271:Core/Src/freertos.c ****     uint32_t modbus_Ki = (usRegHoldingBuf[9] << 16) | usRegHoldingBuf[10];
+ 373              		.loc 1 271 42 is_stmt 0 view .LVU117
+ 374 00dc E389     		ldrh	r3, [r4, #14]
+ 271:Core/Src/freertos.c ****     uint32_t modbus_Ki = (usRegHoldingBuf[9] << 16) | usRegHoldingBuf[10];
+ 375              		.loc 1 271 70 view .LVU118
+ 376 00de 268A     		ldrh	r6, [r4, #16]
+ 271:Core/Src/freertos.c ****     uint32_t modbus_Ki = (usRegHoldingBuf[9] << 16) | usRegHoldingBuf[10];
+ 377              		.loc 1 271 53 view .LVU119
+ 378 00e0 46EA0346 		orr	r6, r6, r3, lsl #16
+ 379              	.LVL36:
+ 272:Core/Src/freertos.c ****     taskEXIT_CRITICAL();
+ 380              		.loc 1 272 5 is_stmt 1 view .LVU120
+ 272:Core/Src/freertos.c ****     taskEXIT_CRITICAL();
+ARM GAS  /tmp/cciZBHph.s 			page 14
 
 
- 431              		.loc 1 254 12 view .LVU139
- 432 00fe 0A2B     		cmp	r3, #10
- 433 0100 89D0     		beq	.L37
- 267:Core/Src/freertos.c ****         {
- 434              		.loc 1 267 14 is_stmt 1 view .LVU140
- 267:Core/Src/freertos.c ****         {
- 435              		.loc 1 267 34 is_stmt 0 view .LVU141
- 436 0102 A3F13002 		sub	r2, r3, #48
- 437 0106 D2B2     		uxtb	r2, r2
- 267:Core/Src/freertos.c ****         {
- 438              		.loc 1 267 17 view .LVU142
- 439 0108 092A     		cmp	r2, #9
- 440 010a 01D9     		bls	.L24
- 267:Core/Src/freertos.c ****         {
- 441              		.loc 1 267 53 discriminator 1 view .LVU143
- 442 010c 2E2B     		cmp	r3, #46
- 443 010e E6D1     		bne	.L20
- 444              	.L24:
- 269:Core/Src/freertos.c ****             str_buf[str_indx++] = rx_char;
- 445              		.loc 1 269 11 is_stmt 1 view .LVU144
- 269:Core/Src/freertos.c ****             str_buf[str_indx++] = rx_char;
- 446              		.loc 1 269 14 is_stmt 0 view .LVU145
- 447 0110 0E2D     		cmp	r5, #14
- 448 0112 A2DC     		bgt	.L31
- 270:Core/Src/freertos.c ****           } else {
- 449              		.loc 1 270 13 is_stmt 1 view .LVU146
- 450              	.LVL50:
- 270:Core/Src/freertos.c ****           } else {
- 451              		.loc 1 270 33 is_stmt 0 view .LVU147
- 452 0114 05F14802 		add	r2, r5, #72
- 453 0118 6A44     		add	r2, sp, r2
- 454 011a 02F8343C 		strb	r3, [r2, #-52]
- 270:Core/Src/freertos.c ****           } else {
- 455              		.loc 1 270 29 view .LVU148
- 456 011e 0135     		adds	r5, r5, #1
- 457              	.LVL51:
- 270:Core/Src/freertos.c ****           } else {
- 458              		.loc 1 270 29 view .LVU149
- 459 0120 DDE7     		b	.L20
- 460              	.L39:
- 461 0122 00BF     		.align	2
- 462              	.L38:
- 463 0124 00000000 		.word	0
- 464 0128 00007A44 		.word	1148846080
- 465 012c 00000000 		.word	huart1
- 466 0130 00000000 		.word	usRegHoldingBuf
- 467 0134 00000000 		.word	prev_reset_state.0
- 468 0138 00000000 		.word	conveyor_pi
- 469 013c 00000000 		.word	.LC0
- 470              	.LBE6:
- 471              		.cfi_endproc
- 472              	.LFE145:
- 474              		.section	.text.MX_FREERTOS_Init,"ax",%progbits
- 475              		.align	1
- 476              		.global	MX_FREERTOS_Init
- 477              		.syntax unified
- 478              		.thumb
-ARM GAS  /tmp/cc7OOElq.s 			page 16
+ 381              		.loc 1 272 42 is_stmt 0 view .LVU121
+ 382 00e4 638A     		ldrh	r3, [r4, #18]
+ 272:Core/Src/freertos.c ****     taskEXIT_CRITICAL();
+ 383              		.loc 1 272 70 view .LVU122
+ 384 00e6 A58A     		ldrh	r5, [r4, #20]
+ 272:Core/Src/freertos.c ****     taskEXIT_CRITICAL();
+ 385              		.loc 1 272 53 view .LVU123
+ 386 00e8 45EA0345 		orr	r5, r5, r3, lsl #16
+ 387              	.LVL37:
+ 273:Core/Src/freertos.c ****     float target_speed,Ki,Kp;
+ 388              		.loc 1 273 5 is_stmt 1 view .LVU124
+ 389 00ec FFF7FEFF 		bl	vPortExitCritical
+ 390              	.LVL38:
+ 274:Core/Src/freertos.c ****     memcpy(&target_speed, &target_int, sizeof(float));
+ 391              		.loc 1 274 5 view .LVU125
+ 275:Core/Src/freertos.c ****     memcpy(&Kp,&modbus_Kp,sizeof(float));
+ 392              		.loc 1 275 5 view .LVU126
+ 276:Core/Src/freertos.c ****     memcpy(&Ki,&modbus_Ki,sizeof(float));
+ 393              		.loc 1 276 5 view .LVU127
+ 277:Core/Src/freertos.c ****     conveyor_pi.Kp = Kp;
+ 394              		.loc 1 277 5 view .LVU128
+ 278:Core/Src/freertos.c ****     conveyor_pi.Ki = Ki;
+ 395              		.loc 1 278 5 view .LVU129
+ 278:Core/Src/freertos.c ****     conveyor_pi.Ki = Ki;
+ 396              		.loc 1 278 20 is_stmt 0 view .LVU130
+ 397 00f0 094B     		ldr	r3, .L21+8
+ 398 00f2 5E60     		str	r6, [r3, #4]	@ float
+ 279:Core/Src/freertos.c **** 
+ 399              		.loc 1 279 5 is_stmt 1 view .LVU131
+ 279:Core/Src/freertos.c **** 
+ 400              		.loc 1 279 20 is_stmt 0 view .LVU132
+ 401 00f4 1D60     		str	r5, [r3]	@ float
+ 281:Core/Src/freertos.c ****     if (current_reset_state != 0)
+ 402              		.loc 1 281 5 is_stmt 1 view .LVU133
+ 281:Core/Src/freertos.c ****     if (current_reset_state != 0)
+ 403              		.loc 1 281 14 is_stmt 0 view .LVU134
+ 404 00f6 A489     		ldrh	r4, [r4, #12]
+ 405              	.LVL39:
+ 282:Core/Src/freertos.c ****     {
+ 406              		.loc 1 282 5 is_stmt 1 view .LVU135
+ 282:Core/Src/freertos.c ****     {
+ 407              		.loc 1 282 8 is_stmt 0 view .LVU136
+ 408 00f8 002C     		cmp	r4, #0
+ 409 00fa B0D0     		beq	.L13
+ 284:Core/Src/freertos.c ****       {
+ 410              		.loc 1 284 7 is_stmt 1 view .LVU137
+ 284:Core/Src/freertos.c ****       {
+ 411              		.loc 1 284 28 is_stmt 0 view .LVU138
+ 412 00fc 0D4B     		ldr	r3, .L21+36
+ 413 00fe 1B88     		ldrh	r3, [r3]
+ 284:Core/Src/freertos.c ****       {
+ 414              		.loc 1 284 10 view .LVU139
+ 415 0100 002B     		cmp	r3, #0
+ 416 0102 B7D1     		bne	.L16
+ 286:Core/Src/freertos.c ****       }
+ 417              		.loc 1 286 9 is_stmt 1 view .LVU140
+ 286:Core/Src/freertos.c ****       }
+ARM GAS  /tmp/cciZBHph.s 			page 15
 
 
- 479              		.thumb_func
- 481              	MX_FREERTOS_Init:
- 482              	.LFB143:
- 156:Core/Src/freertos.c ****   /* USER CODE BEGIN Init */
- 483              		.loc 1 156 29 is_stmt 1 view -0
- 484              		.cfi_startproc
- 485              		@ args = 0, pretend = 0, frame = 0
- 486              		@ frame_needed = 0, uses_anonymous_args = 0
- 487 0000 08B5     		push	{r3, lr}
- 488              	.LCFI3:
- 489              		.cfi_def_cfa_offset 8
- 490              		.cfi_offset 3, -8
- 491              		.cfi_offset 14, -4
- 178:Core/Src/freertos.c **** 
- 492              		.loc 1 178 3 view .LVU151
- 178:Core/Src/freertos.c **** 
- 493              		.loc 1 178 23 is_stmt 0 view .LVU152
- 494 0002 0B4A     		ldr	r2, .L42
- 495 0004 0021     		movs	r1, #0
- 496 0006 0B48     		ldr	r0, .L42+4
- 497 0008 FFF7FEFF 		bl	osThreadNew
- 498              	.LVL52:
- 178:Core/Src/freertos.c **** 
- 499              		.loc 1 178 21 discriminator 1 view .LVU153
- 500 000c 0A4B     		ldr	r3, .L42+8
- 501 000e 1860     		str	r0, [r3]
- 181:Core/Src/freertos.c **** 
- 502              		.loc 1 181 3 is_stmt 1 view .LVU154
- 181:Core/Src/freertos.c **** 
- 503              		.loc 1 181 14 is_stmt 0 view .LVU155
- 504 0010 0A4A     		ldr	r2, .L42+12
- 505 0012 0021     		movs	r1, #0
- 506 0014 0A48     		ldr	r0, .L42+16
- 507 0016 FFF7FEFF 		bl	osThreadNew
- 508              	.LVL53:
- 181:Core/Src/freertos.c **** 
- 509              		.loc 1 181 12 discriminator 1 view .LVU156
- 510 001a 0A4B     		ldr	r3, .L42+20
- 511 001c 1860     		str	r0, [r3]
- 184:Core/Src/freertos.c **** 
- 512              		.loc 1 184 3 is_stmt 1 view .LVU157
- 184:Core/Src/freertos.c **** 
- 513              		.loc 1 184 22 is_stmt 0 view .LVU158
- 514 001e 0A4A     		ldr	r2, .L42+24
- 515 0020 0021     		movs	r1, #0
- 516 0022 0A48     		ldr	r0, .L42+28
- 517 0024 FFF7FEFF 		bl	osThreadNew
- 518              	.LVL54:
- 184:Core/Src/freertos.c **** 
- 519              		.loc 1 184 20 discriminator 1 view .LVU159
- 520 0028 094B     		ldr	r3, .L42+32
- 521 002a 1860     		str	r0, [r3]
- 194:Core/Src/freertos.c **** 
- 522              		.loc 1 194 1 view .LVU160
- 523 002c 08BD     		pop	{r3, pc}
- 524              	.L43:
- 525 002e 00BF     		.align	2
-ARM GAS  /tmp/cc7OOElq.s 			page 17
+ 418              		.loc 1 286 34 is_stmt 0 view .LVU141
+ 419 0104 9FED0A8A 		vldr.32	s16, .L21+32
+ 420 0108 034B     		ldr	r3, .L21+8
+ 421 010a 83ED058A 		vstr.32	s16, [r3, #20]
+ 422 010e B3E7     		b	.L14
+ 423              	.L22:
+ 424              		.align	2
+ 425              	.L21:
+ 426 0110 00000000 		.word	rx_dma_buffer
+ 427 0114 00000000 		.word	huart1
+ 428 0118 00000000 		.word	conveyor_pi
+ 429 011c 00000000 		.word	usRegHoldingBuf
+ 430 0120 00000000 		.word	safe_buffer
+ 431 0124 00007A44 		.word	1148846080
+ 432 0128 00000000 		.word	current_speed
+ 433 012c 00000000 		.word	new_uart_data_ready
+ 434 0130 00000000 		.word	0
+ 435 0134 00000000 		.word	prev_reset_state.0
+ 436 0138 00000000 		.word	htim3
+ 437              	.LBE5:
+ 438              		.cfi_endproc
+ 439              	.LFE145:
+ 441              		.section	.text.MX_FREERTOS_Init,"ax",%progbits
+ 442              		.align	1
+ 443              		.global	MX_FREERTOS_Init
+ 444              		.syntax unified
+ 445              		.thumb
+ 446              		.thumb_func
+ 448              	MX_FREERTOS_Init:
+ 449              	.LFB143:
+ 166:Core/Src/freertos.c ****   /* USER CODE BEGIN Init */
+ 450              		.loc 1 166 29 is_stmt 1 view -0
+ 451              		.cfi_startproc
+ 452              		@ args = 0, pretend = 0, frame = 0
+ 453              		@ frame_needed = 0, uses_anonymous_args = 0
+ 454 0000 08B5     		push	{r3, lr}
+ 455              	.LCFI4:
+ 456              		.cfi_def_cfa_offset 8
+ 457              		.cfi_offset 3, -8
+ 458              		.cfi_offset 14, -4
+ 188:Core/Src/freertos.c **** 
+ 459              		.loc 1 188 3 view .LVU143
+ 188:Core/Src/freertos.c **** 
+ 460              		.loc 1 188 23 is_stmt 0 view .LVU144
+ 461 0002 0D4A     		ldr	r2, .L25
+ 462 0004 0021     		movs	r1, #0
+ 463 0006 0D48     		ldr	r0, .L25+4
+ 464 0008 FFF7FEFF 		bl	osThreadNew
+ 465              	.LVL40:
+ 188:Core/Src/freertos.c **** 
+ 466              		.loc 1 188 21 discriminator 1 view .LVU145
+ 467 000c 0C4B     		ldr	r3, .L25+8
+ 468 000e 1860     		str	r0, [r3]
+ 191:Core/Src/freertos.c ****   HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
+ 469              		.loc 1 191 3 is_stmt 1 view .LVU146
+ 191:Core/Src/freertos.c ****   HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
+ 470              		.loc 1 191 14 is_stmt 0 view .LVU147
+ARM GAS  /tmp/cciZBHph.s 			page 16
 
 
- 526              	.L42:
- 527 0030 00000000 		.word	defaultTask_attributes
- 528 0034 00000000 		.word	StartDefaultTask
- 529 0038 00000000 		.word	defaultTaskHandle
- 530 003c 00000000 		.word	PI_attributes
- 531 0040 00000000 		.word	StartTask02
- 532 0044 00000000 		.word	PIHandle
- 533 0048 00000000 		.word	ModbusTask_attributes
- 534 004c 00000000 		.word	StartModbusTask
- 535 0050 00000000 		.word	ModbusTaskHandle
- 536              		.cfi_endproc
- 537              	.LFE143:
- 539              		.section	.bss.prev_reset_state.0,"aw",%nobits
- 540              		.align	1
- 543              	prev_reset_state.0:
- 544 0000 0000     		.space	2
- 545              		.global	ModbusTask_attributes
- 546              		.section	.rodata.str1.4,"aMS",%progbits,1
- 547              		.align	2
- 548              	.LC1:
- 549 0000 4D6F6462 		.ascii	"ModbusTask\000"
- 549      75735461 
- 549      736B00
- 550              		.section	.rodata.ModbusTask_attributes,"a"
- 551              		.align	2
- 554              	ModbusTask_attributes:
- 555 0000 00000000 		.word	.LC1
- 556 0004 00000000 		.space	4
- 557 0008 00000000 		.word	ModbusTaskControlBlock
- 558 000c 5C000000 		.word	92
- 559 0010 00000000 		.word	ModbusTaskBuffer
- 560 0014 00080000 		.word	2048
- 561 0018 18000000 		.word	24
- 562 001c 00000000 		.space	8
- 562      00000000 
- 563              		.global	ModbusTaskControlBlock
- 564              		.section	.bss.ModbusTaskControlBlock,"aw",%nobits
- 565              		.align	2
- 568              	ModbusTaskControlBlock:
- 569 0000 00000000 		.space	92
- 569      00000000 
- 569      00000000 
- 569      00000000 
- 569      00000000 
- 570              		.global	ModbusTaskBuffer
- 571              		.section	.bss.ModbusTaskBuffer,"aw",%nobits
- 572              		.align	2
- 575              	ModbusTaskBuffer:
- 576 0000 00000000 		.space	2048
- 576      00000000 
- 576      00000000 
- 576      00000000 
- 576      00000000 
- 577              		.global	ModbusTaskHandle
- 578              		.section	.bss.ModbusTaskHandle,"aw",%nobits
- 579              		.align	2
- 582              	ModbusTaskHandle:
-ARM GAS  /tmp/cc7OOElq.s 			page 18
+ 471 0010 0C4A     		ldr	r2, .L25+12
+ 472 0012 0021     		movs	r1, #0
+ 473 0014 0C48     		ldr	r0, .L25+16
+ 474 0016 FFF7FEFF 		bl	osThreadNew
+ 475              	.LVL41:
+ 191:Core/Src/freertos.c ****   HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
+ 476              		.loc 1 191 12 discriminator 1 view .LVU148
+ 477 001a 0C4B     		ldr	r3, .L25+20
+ 478 001c 1860     		str	r0, [r3]
+ 192:Core/Src/freertos.c **** 
+ 479              		.loc 1 192 3 is_stmt 1 view .LVU149
+ 480 001e 0021     		movs	r1, #0
+ 481 0020 0B48     		ldr	r0, .L25+24
+ 482 0022 FFF7FEFF 		bl	HAL_TIM_PWM_Start
+ 483              	.LVL42:
+ 195:Core/Src/freertos.c **** 
+ 484              		.loc 1 195 3 view .LVU150
+ 195:Core/Src/freertos.c **** 
+ 485              		.loc 1 195 22 is_stmt 0 view .LVU151
+ 486 0026 0B4A     		ldr	r2, .L25+28
+ 487 0028 0021     		movs	r1, #0
+ 488 002a 0B48     		ldr	r0, .L25+32
+ 489 002c FFF7FEFF 		bl	osThreadNew
+ 490              	.LVL43:
+ 195:Core/Src/freertos.c **** 
+ 491              		.loc 1 195 20 discriminator 1 view .LVU152
+ 492 0030 0A4B     		ldr	r3, .L25+36
+ 493 0032 1860     		str	r0, [r3]
+ 205:Core/Src/freertos.c **** 
+ 494              		.loc 1 205 1 view .LVU153
+ 495 0034 08BD     		pop	{r3, pc}
+ 496              	.L26:
+ 497 0036 00BF     		.align	2
+ 498              	.L25:
+ 499 0038 00000000 		.word	defaultTask_attributes
+ 500 003c 00000000 		.word	StartDefaultTask
+ 501 0040 00000000 		.word	defaultTaskHandle
+ 502 0044 00000000 		.word	PI_attributes
+ 503 0048 00000000 		.word	StartTask02
+ 504 004c 00000000 		.word	PIHandle
+ 505 0050 00000000 		.word	htim3
+ 506 0054 00000000 		.word	ModbusTask_attributes
+ 507 0058 00000000 		.word	StartModbusTask
+ 508 005c 00000000 		.word	ModbusTaskHandle
+ 509              		.cfi_endproc
+ 510              	.LFE143:
+ 512              		.section	.text.HAL_UARTEx_RxEventCallback,"ax",%progbits
+ 513              		.align	1
+ 514              		.global	HAL_UARTEx_RxEventCallback
+ 515              		.syntax unified
+ 516              		.thumb
+ 517              		.thumb_func
+ 519              	HAL_UARTEx_RxEventCallback:
+ 520              	.LVL44:
+ 521              	.LFB146:
+ 316:Core/Src/freertos.c ****   }
+ 317:Core/Src/freertos.c ****   /* USER CODE END StartTask02 */
+ARM GAS  /tmp/cciZBHph.s 			page 17
 
 
- 583 0000 00000000 		.space	4
- 584              		.global	PI_attributes
- 585              		.section	.rodata.str1.4
- 586 000b 00       		.align	2
- 587              	.LC2:
- 588 000c 504900   		.ascii	"PI\000"
- 589              		.section	.rodata.PI_attributes,"a"
- 590              		.align	2
- 593              	PI_attributes:
- 594 0000 0C000000 		.word	.LC2
- 595 0004 00000000 		.space	4
- 596 0008 00000000 		.word	PIControlBlock
- 597 000c 5C000000 		.word	92
- 598 0010 00000000 		.word	PIBuffer
- 599 0014 00040000 		.word	1024
- 600 0018 28000000 		.word	40
- 601 001c 00000000 		.space	8
- 601      00000000 
- 602              		.global	PIControlBlock
- 603              		.section	.bss.PIControlBlock,"aw",%nobits
- 604              		.align	2
- 607              	PIControlBlock:
- 608 0000 00000000 		.space	92
- 608      00000000 
- 608      00000000 
- 608      00000000 
- 608      00000000 
- 609              		.global	PIBuffer
- 610              		.section	.bss.PIBuffer,"aw",%nobits
- 611              		.align	2
- 614              	PIBuffer:
- 615 0000 00000000 		.space	1024
- 615      00000000 
- 615      00000000 
- 615      00000000 
- 615      00000000 
- 616              		.global	PIHandle
- 617              		.section	.bss.PIHandle,"aw",%nobits
- 618              		.align	2
- 621              	PIHandle:
- 622 0000 00000000 		.space	4
- 623              		.global	defaultTask_attributes
- 624              		.section	.rodata.str1.4
- 625 000f 00       		.align	2
- 626              	.LC3:
- 627 0010 64656661 		.ascii	"defaultTask\000"
- 627      756C7454 
- 627      61736B00 
- 628              		.section	.rodata.defaultTask_attributes,"a"
- 629              		.align	2
- 632              	defaultTask_attributes:
- 633 0000 10000000 		.word	.LC3
- 634 0004 00000000 		.space	16
- 634      00000000 
- 634      00000000 
- 634      00000000 
- 635 0014 00020000 		.word	512
-ARM GAS  /tmp/cc7OOElq.s 			page 19
+ 318:Core/Src/freertos.c **** }
+ 319:Core/Src/freertos.c **** 
+ 320:Core/Src/freertos.c **** /* USER CODE BEGIN Header_StartModbusTask */
+ 321:Core/Src/freertos.c **** /**
+ 322:Core/Src/freertos.c **** * @brief Function implementing the ModbusTask thread.
+ 323:Core/Src/freertos.c **** * @param argument: Not used
+ 324:Core/Src/freertos.c **** * @retval None
+ 325:Core/Src/freertos.c **** */
+ 326:Core/Src/freertos.c **** /* USER CODE END Header_StartModbusTask */
+ 327:Core/Src/freertos.c **** 
+ 328:Core/Src/freertos.c **** /* Private application code --------------------------------------------------*/
+ 329:Core/Src/freertos.c **** /* USER CODE BEGIN Application */
+ 330:Core/Src/freertos.c **** void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
+ 331:Core/Src/freertos.c **** {
+ 522              		.loc 1 331 1 is_stmt 1 view -0
+ 523              		.cfi_startproc
+ 524              		@ args = 0, pretend = 0, frame = 0
+ 525              		@ frame_needed = 0, uses_anonymous_args = 0
+ 526              		.loc 1 331 1 is_stmt 0 view .LVU155
+ 527 0000 38B5     		push	{r3, r4, r5, lr}
+ 528              	.LCFI5:
+ 529              		.cfi_def_cfa_offset 16
+ 530              		.cfi_offset 3, -16
+ 531              		.cfi_offset 4, -12
+ 532              		.cfi_offset 5, -8
+ 533              		.cfi_offset 14, -4
+ 332:Core/Src/freertos.c ****   if (huart->Instance == USART1)
+ 534              		.loc 1 332 3 is_stmt 1 view .LVU156
+ 535              		.loc 1 332 12 is_stmt 0 view .LVU157
+ 536 0002 0268     		ldr	r2, [r0]
+ 537              		.loc 1 332 6 view .LVU158
+ 538 0004 1F4B     		ldr	r3, .L42
+ 539 0006 9A42     		cmp	r2, r3
+ 540 0008 3AD0     		beq	.L40
+ 541              	.LVL45:
+ 542              	.L27:
+ 333:Core/Src/freertos.c ****   {
+ 334:Core/Src/freertos.c ****     // Параметр Size показує, скільки саме байтів реально п
+ 335:Core/Src/freertos.c ****     for (uint16_t i = 0; i < Size; i++)
+ 336:Core/Src/freertos.c ****     {
+ 337:Core/Src/freertos.c ****       char rx_char = (char)rx_dma_buffer[i];
+ 338:Core/Src/freertos.c **** 
+ 339:Core/Src/freertos.c ****       // Якщо зустріли кінець рядка
+ 340:Core/Src/freertos.c ****       if (rx_char == '\n' || rx_char == '\r')
+ 341:Core/Src/freertos.c ****       {
+ 342:Core/Src/freertos.c ****         if (str_indx > 0)
+ 343:Core/Src/freertos.c ****         {
+ 344:Core/Src/freertos.c ****           str_buf[str_indx] = '\0'; // Закриваємо рядок
+ 345:Core/Src/freertos.c ****           if (new_uart_data_ready == 0) {
+ 346:Core/Src/freertos.c ****             strcpy(safe_buffer,str_buf);
+ 347:Core/Src/freertos.c ****             new_uart_data_ready = 1;
+ 348:Core/Src/freertos.c ****           }
+ 349:Core/Src/freertos.c ****           str_indx = 0;
+ 350:Core/Src/freertos.c ****         }
+ 351:Core/Src/freertos.c ****         break; // Виходимо з циклу обробки цього пакету
+ 352:Core/Src/freertos.c ****       }
+ 353:Core/Src/freertos.c ****       // Фільтруємо лише цифри та крапку
+ARM GAS  /tmp/cciZBHph.s 			page 18
 
 
- 636 0018 08000000 		.word	8
- 637 001c 00000000 		.space	8
- 637      00000000 
- 638              		.global	defaultTaskHandle
- 639              		.section	.bss.defaultTaskHandle,"aw",%nobits
- 640              		.align	2
- 643              	defaultTaskHandle:
- 644 0000 00000000 		.space	4
- 645              		.global	conveyor_pi
- 646              		.section	.data.conveyor_pi,"aw"
- 647              		.align	2
- 650              	conveyor_pi:
- 651 0000 0000F041 		.word	1106247680
- 652 0004 00002042 		.word	1109393408
- 653 0008 0AD7233C 		.word	1008981770
- 654 000c 00007A44 		.word	1148846080
- 655 0010 00000000 		.word	0
- 656 0014 00000000 		.word	0
- 657              		.text
- 658              	.Letext0:
- 659              		.file 2 "/usr/lib/gcc/arm-none-eabi/13.2.1/include/stddef.h"
- 660              		.file 3 "/usr/lib/gcc/arm-none-eabi/13.2.1/include/stdint.h"
- 661              		.file 4 "Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F/portmacro.h"
- 662              		.file 5 "Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h"
- 663              		.file 6 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f401xc.h"
- 664              		.file 7 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h"
- 665              		.file 8 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h"
- 666              		.file 9 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h"
- 667              		.file 10 "Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os2.h"
- 668              		.file 11 "Core/Inc/usart.h"
- 669              		.file 12 "Core/Inc/modbus_slave.h"
- 670              		.file 13 "/usr/include/newlib/stdlib.h"
- 671              		.file 14 "/usr/include/newlib/stdio.h"
-ARM GAS  /tmp/cc7OOElq.s 			page 20
+ 354:Core/Src/freertos.c ****       else if ((rx_char >= '0' && rx_char <= '9') || rx_char == '.')
+ 355:Core/Src/freertos.c ****       {
+ 356:Core/Src/freertos.c ****         if (str_indx < (sizeof(str_buf) - 1))
+ 357:Core/Src/freertos.c ****         {
+ 358:Core/Src/freertos.c ****           str_buf[str_indx++] = rx_char;
+ 359:Core/Src/freertos.c ****         }
+ 360:Core/Src/freertos.c ****         else
+ 361:Core/Src/freertos.c ****         {
+ 362:Core/Src/freertos.c ****           str_indx = 0; // Захист від переповнення внутрішнього б
+ 363:Core/Src/freertos.c ****         }
+ 364:Core/Src/freertos.c ****       }
+ 365:Core/Src/freertos.c ****     }
+ 366:Core/Src/freertos.c **** 
+ 367:Core/Src/freertos.c ****     // ОБОВ'ЯЗКОВО перезапускаємо DMA для прийому наступн�
+ 368:Core/Src/freertos.c ****     HAL_UARTEx_ReceiveToIdle_DMA(&huart1, rx_dma_buffer, RX_BUFF_SIZE);
+ 369:Core/Src/freertos.c ****   }
+ 370:Core/Src/freertos.c **** }
+ 543              		.loc 1 370 1 view .LVU159
+ 544 000a 38BD     		pop	{r3, r4, r5, pc}
+ 545              	.LVL46:
+ 546              	.L31:
+ 547              		.loc 1 370 1 view .LVU160
+ 548 000c A2F13000 		sub	r0, r2, #48
+ 549 0010 C0B2     		uxtb	r0, r0
+ 550 0012 0928     		cmp	r0, #9
+ 551 0014 08D8     		bhi	.L33
+ 552              	.L30:
+ 553              	.LBB6:
+ 554              	.LBB7:
+ 356:Core/Src/freertos.c ****         {
+ 555              		.loc 1 356 9 is_stmt 1 view .LVU161
+ 356:Core/Src/freertos.c ****         {
+ 556              		.loc 1 356 22 is_stmt 0 view .LVU162
+ 557 0016 1C48     		ldr	r0, .L42+4
+ 558 0018 0068     		ldr	r0, [r0]
+ 356:Core/Src/freertos.c ****         {
+ 559              		.loc 1 356 12 view .LVU163
+ 560 001a 0E28     		cmp	r0, #14
+ 561 001c 2CD8     		bhi	.L36
+ 358:Core/Src/freertos.c ****         }
+ 562              		.loc 1 358 11 is_stmt 1 view .LVU164
+ 358:Core/Src/freertos.c ****         }
+ 563              		.loc 1 358 27 is_stmt 0 view .LVU165
+ 564 001e 451C     		adds	r5, r0, #1
+ 565 0020 194C     		ldr	r4, .L42+4
+ 566 0022 2560     		str	r5, [r4]
+ 358:Core/Src/freertos.c ****         }
+ 567              		.loc 1 358 31 view .LVU166
+ 568 0024 194C     		ldr	r4, .L42+8
+ 569 0026 2254     		strb	r2, [r4, r0]
+ 570              	.LVL47:
+ 571              	.L33:
+ 358:Core/Src/freertos.c ****         }
+ 572              		.loc 1 358 31 view .LVU167
+ 573              	.LBE7:
+ 335:Core/Src/freertos.c ****     {
+ 574              		.loc 1 335 37 is_stmt 1 discriminator 2 view .LVU168
+ARM GAS  /tmp/cciZBHph.s 			page 19
+
+
+ 575 0028 0133     		adds	r3, r3, #1
+ 576              	.LVL48:
+ 335:Core/Src/freertos.c ****     {
+ 577              		.loc 1 335 37 is_stmt 0 discriminator 2 view .LVU169
+ 578 002a 9BB2     		uxth	r3, r3
+ 579              	.LVL49:
+ 580              	.L28:
+ 335:Core/Src/freertos.c ****     {
+ 581              		.loc 1 335 28 is_stmt 1 discriminator 1 view .LVU170
+ 582 002c 8B42     		cmp	r3, r1
+ 583 002e 15D2     		bcs	.L34
+ 584              	.LBB8:
+ 337:Core/Src/freertos.c **** 
+ 585              		.loc 1 337 7 view .LVU171
+ 337:Core/Src/freertos.c **** 
+ 586              		.loc 1 337 12 is_stmt 0 view .LVU172
+ 587 0030 174A     		ldr	r2, .L42+12
+ 588 0032 D25C     		ldrb	r2, [r2, r3]	@ zero_extendqisi2
+ 589              	.LVL50:
+ 340:Core/Src/freertos.c ****       {
+ 590              		.loc 1 340 7 is_stmt 1 view .LVU173
+ 591 0034 2E2A     		cmp	r2, #46
+ 592 0036 EED0     		beq	.L30
+ 593 0038 E8D8     		bhi	.L31
+ 594 003a 0A2A     		cmp	r2, #10
+ 595 003c 01D0     		beq	.L32
+ 596 003e 0D2A     		cmp	r2, #13
+ 597 0040 F2D1     		bne	.L33
+ 598              	.L32:
+ 342:Core/Src/freertos.c ****         {
+ 599              		.loc 1 342 9 view .LVU174
+ 342:Core/Src/freertos.c ****         {
+ 600              		.loc 1 342 22 is_stmt 0 view .LVU175
+ 601 0042 114B     		ldr	r3, .L42+4
+ 602              	.LVL51:
+ 342:Core/Src/freertos.c ****         {
+ 603              		.loc 1 342 22 view .LVU176
+ 604 0044 1B68     		ldr	r3, [r3]
+ 342:Core/Src/freertos.c ****         {
+ 605              		.loc 1 342 12 view .LVU177
+ 606 0046 002B     		cmp	r3, #0
+ 607 0048 08DD     		ble	.L34
+ 344:Core/Src/freertos.c ****           if (new_uart_data_ready == 0) {
+ 608              		.loc 1 344 11 is_stmt 1 view .LVU178
+ 344:Core/Src/freertos.c ****           if (new_uart_data_ready == 0) {
+ 609              		.loc 1 344 29 is_stmt 0 view .LVU179
+ 610 004a 104A     		ldr	r2, .L42+8
+ 611              	.LVL52:
+ 344:Core/Src/freertos.c ****           if (new_uart_data_ready == 0) {
+ 612              		.loc 1 344 29 view .LVU180
+ 613 004c 0021     		movs	r1, #0
+ 614              	.LVL53:
+ 344:Core/Src/freertos.c ****           if (new_uart_data_ready == 0) {
+ 615              		.loc 1 344 29 view .LVU181
+ 616 004e D154     		strb	r1, [r2, r3]
+ 345:Core/Src/freertos.c ****             strcpy(safe_buffer,str_buf);
+ 617              		.loc 1 345 11 is_stmt 1 view .LVU182
+ARM GAS  /tmp/cciZBHph.s 			page 20
+
+
+ 345:Core/Src/freertos.c ****             strcpy(safe_buffer,str_buf);
+ 618              		.loc 1 345 35 is_stmt 0 view .LVU183
+ 619 0050 104B     		ldr	r3, .L42+16
+ 620 0052 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 345:Core/Src/freertos.c ****             strcpy(safe_buffer,str_buf);
+ 621              		.loc 1 345 14 view .LVU184
+ 622 0054 43B1     		cbz	r3, .L41
+ 623              	.L35:
+ 349:Core/Src/freertos.c ****         }
+ 624              		.loc 1 349 11 is_stmt 1 view .LVU185
+ 349:Core/Src/freertos.c ****         }
+ 625              		.loc 1 349 20 is_stmt 0 view .LVU186
+ 626 0056 0C4B     		ldr	r3, .L42+4
+ 627 0058 0022     		movs	r2, #0
+ 628 005a 1A60     		str	r2, [r3]
+ 629              	.LVL54:
+ 630              	.L34:
+ 349:Core/Src/freertos.c ****         }
+ 631              		.loc 1 349 20 view .LVU187
+ 632              	.LBE8:
+ 633              	.LBE6:
+ 368:Core/Src/freertos.c ****   }
+ 634              		.loc 1 368 5 is_stmt 1 view .LVU188
+ 635 005c 2022     		movs	r2, #32
+ 636 005e 0C49     		ldr	r1, .L42+12
+ 637 0060 0D48     		ldr	r0, .L42+20
+ 638 0062 FFF7FEFF 		bl	HAL_UARTEx_ReceiveToIdle_DMA
+ 639              	.LVL55:
+ 640              		.loc 1 370 1 is_stmt 0 view .LVU189
+ 641 0066 D0E7     		b	.L27
+ 642              	.LVL56:
+ 643              	.L41:
+ 644              	.LBB10:
+ 645              	.LBB9:
+ 346:Core/Src/freertos.c ****             new_uart_data_ready = 1;
+ 646              		.loc 1 346 13 is_stmt 1 view .LVU190
+ 647 0068 1146     		mov	r1, r2
+ 648 006a 0C48     		ldr	r0, .L42+24
+ 649 006c FFF7FEFF 		bl	strcpy
+ 650              	.LVL57:
+ 347:Core/Src/freertos.c ****           }
+ 651              		.loc 1 347 13 view .LVU191
+ 347:Core/Src/freertos.c ****           }
+ 652              		.loc 1 347 33 is_stmt 0 view .LVU192
+ 653 0070 084B     		ldr	r3, .L42+16
+ 654 0072 0122     		movs	r2, #1
+ 655 0074 1A70     		strb	r2, [r3]
+ 656 0076 EEE7     		b	.L35
+ 657              	.LVL58:
+ 658              	.L36:
+ 362:Core/Src/freertos.c ****         }
+ 659              		.loc 1 362 11 is_stmt 1 view .LVU193
+ 362:Core/Src/freertos.c ****         }
+ 660              		.loc 1 362 20 is_stmt 0 view .LVU194
+ 661 0078 034A     		ldr	r2, .L42+4
+ 662              	.LVL59:
+ 362:Core/Src/freertos.c ****         }
+ARM GAS  /tmp/cciZBHph.s 			page 21
+
+
+ 663              		.loc 1 362 20 view .LVU195
+ 664 007a 0020     		movs	r0, #0
+ 665 007c 1060     		str	r0, [r2]
+ 666 007e D3E7     		b	.L33
+ 667              	.LVL60:
+ 668              	.L40:
+ 362:Core/Src/freertos.c ****         }
+ 669              		.loc 1 362 20 view .LVU196
+ 670              	.LBE9:
+ 335:Core/Src/freertos.c ****     {
+ 671              		.loc 1 335 19 view .LVU197
+ 672 0080 0023     		movs	r3, #0
+ 673 0082 D3E7     		b	.L28
+ 674              	.L43:
+ 675              		.align	2
+ 676              	.L42:
+ 677 0084 00100140 		.word	1073811456
+ 678 0088 00000000 		.word	str_indx
+ 679 008c 00000000 		.word	str_buf
+ 680 0090 00000000 		.word	rx_dma_buffer
+ 681 0094 00000000 		.word	new_uart_data_ready
+ 682 0098 00000000 		.word	huart1
+ 683 009c 00000000 		.word	safe_buffer
+ 684              	.LBE10:
+ 685              		.cfi_endproc
+ 686              	.LFE146:
+ 688              		.section	.text.HAL_UART_ErrorCallback,"ax",%progbits
+ 689              		.align	1
+ 690              		.global	HAL_UART_ErrorCallback
+ 691              		.syntax unified
+ 692              		.thumb
+ 693              		.thumb_func
+ 695              	HAL_UART_ErrorCallback:
+ 696              	.LVL61:
+ 697              	.LFB147:
+ 371:Core/Src/freertos.c **** 
+ 372:Core/Src/freertos.c **** void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart) {
+ 698              		.loc 1 372 56 is_stmt 1 view -0
+ 699              		.cfi_startproc
+ 700              		@ args = 0, pretend = 0, frame = 8
+ 701              		@ frame_needed = 0, uses_anonymous_args = 0
+ 373:Core/Src/freertos.c ****   if (huart->Instance == USART1) {
+ 702              		.loc 1 373 3 view .LVU199
+ 703              		.loc 1 373 12 is_stmt 0 view .LVU200
+ 704 0000 0368     		ldr	r3, [r0]
+ 705              		.loc 1 373 6 view .LVU201
+ 706 0002 0A4A     		ldr	r2, .L51
+ 707 0004 9342     		cmp	r3, r2
+ 708 0006 00D0     		beq	.L50
+ 709 0008 7047     		bx	lr
+ 710              	.L50:
+ 372:Core/Src/freertos.c ****   if (huart->Instance == USART1) {
+ 711              		.loc 1 372 56 view .LVU202
+ 712 000a 00B5     		push	{lr}
+ 713              	.LCFI6:
+ 714              		.cfi_def_cfa_offset 4
+ 715              		.cfi_offset 14, -4
+ARM GAS  /tmp/cciZBHph.s 			page 22
+
+
+ 716 000c 83B0     		sub	sp, sp, #12
+ 717              	.LCFI7:
+ 718              		.cfi_def_cfa_offset 16
+ 374:Core/Src/freertos.c ****     __HAL_UART_CLEAR_OREFLAG(huart);
+ 719              		.loc 1 374 5 is_stmt 1 view .LVU203
+ 720              	.LBB11:
+ 721              		.loc 1 374 5 view .LVU204
+ 722 000e 0022     		movs	r2, #0
+ 723 0010 0192     		str	r2, [sp, #4]
+ 724              		.loc 1 374 5 view .LVU205
+ 725 0012 1A68     		ldr	r2, [r3]
+ 726 0014 0192     		str	r2, [sp, #4]
+ 727              		.loc 1 374 5 view .LVU206
+ 728 0016 5B68     		ldr	r3, [r3, #4]
+ 729 0018 0193     		str	r3, [sp, #4]
+ 730              		.loc 1 374 5 view .LVU207
+ 731 001a 019B     		ldr	r3, [sp, #4]
+ 732              	.LBE11:
+ 733              		.loc 1 374 5 view .LVU208
+ 375:Core/Src/freertos.c ****     HAL_UARTEx_ReceiveToIdle_DMA(&huart1, rx_dma_buffer, RX_BUFF_SIZE);
+ 734              		.loc 1 375 5 view .LVU209
+ 735 001c 2022     		movs	r2, #32
+ 736 001e 0449     		ldr	r1, .L51+4
+ 737 0020 0448     		ldr	r0, .L51+8
+ 738              	.LVL62:
+ 739              		.loc 1 375 5 is_stmt 0 view .LVU210
+ 740 0022 FFF7FEFF 		bl	HAL_UARTEx_ReceiveToIdle_DMA
+ 741              	.LVL63:
+ 376:Core/Src/freertos.c ****   }
+ 377:Core/Src/freertos.c **** }
+ 742              		.loc 1 377 1 view .LVU211
+ 743 0026 03B0     		add	sp, sp, #12
+ 744              	.LCFI8:
+ 745              		.cfi_def_cfa_offset 4
+ 746              		@ sp needed
+ 747 0028 5DF804FB 		ldr	pc, [sp], #4
+ 748              	.L52:
+ 749              		.align	2
+ 750              	.L51:
+ 751 002c 00100140 		.word	1073811456
+ 752 0030 00000000 		.word	rx_dma_buffer
+ 753 0034 00000000 		.word	huart1
+ 754              		.cfi_endproc
+ 755              	.LFE147:
+ 757              		.section	.bss.prev_reset_state.0,"aw",%nobits
+ 758              		.align	1
+ 761              	prev_reset_state.0:
+ 762 0000 0000     		.space	2
+ 763              		.global	ModbusTask_attributes
+ 764              		.section	.rodata.str1.4,"aMS",%progbits,1
+ 765              		.align	2
+ 766              	.LC0:
+ 767 0000 4D6F6462 		.ascii	"ModbusTask\000"
+ 767      75735461 
+ 767      736B00
+ 768              		.section	.rodata.ModbusTask_attributes,"a"
+ 769              		.align	2
+ARM GAS  /tmp/cciZBHph.s 			page 23
+
+
+ 772              	ModbusTask_attributes:
+ 773 0000 00000000 		.word	.LC0
+ 774 0004 00000000 		.space	4
+ 775 0008 00000000 		.word	ModbusTaskControlBlock
+ 776 000c 5C000000 		.word	92
+ 777 0010 00000000 		.word	ModbusTaskBuffer
+ 778 0014 00080000 		.word	2048
+ 779 0018 18000000 		.word	24
+ 780 001c 00000000 		.space	8
+ 780      00000000 
+ 781              		.global	ModbusTaskControlBlock
+ 782              		.section	.bss.ModbusTaskControlBlock,"aw",%nobits
+ 783              		.align	2
+ 786              	ModbusTaskControlBlock:
+ 787 0000 00000000 		.space	92
+ 787      00000000 
+ 787      00000000 
+ 787      00000000 
+ 787      00000000 
+ 788              		.global	ModbusTaskBuffer
+ 789              		.section	.bss.ModbusTaskBuffer,"aw",%nobits
+ 790              		.align	2
+ 793              	ModbusTaskBuffer:
+ 794 0000 00000000 		.space	2048
+ 794      00000000 
+ 794      00000000 
+ 794      00000000 
+ 794      00000000 
+ 795              		.global	ModbusTaskHandle
+ 796              		.section	.bss.ModbusTaskHandle,"aw",%nobits
+ 797              		.align	2
+ 800              	ModbusTaskHandle:
+ 801 0000 00000000 		.space	4
+ 802              		.global	PI_attributes
+ 803              		.section	.rodata.str1.4
+ 804 000b 00       		.align	2
+ 805              	.LC1:
+ 806 000c 504900   		.ascii	"PI\000"
+ 807              		.section	.rodata.PI_attributes,"a"
+ 808              		.align	2
+ 811              	PI_attributes:
+ 812 0000 0C000000 		.word	.LC1
+ 813 0004 00000000 		.space	4
+ 814 0008 00000000 		.word	PIControlBlock
+ 815 000c 5C000000 		.word	92
+ 816 0010 00000000 		.word	PIBuffer
+ 817 0014 00040000 		.word	1024
+ 818 0018 28000000 		.word	40
+ 819 001c 00000000 		.space	8
+ 819      00000000 
+ 820              		.global	PIControlBlock
+ 821              		.section	.bss.PIControlBlock,"aw",%nobits
+ 822              		.align	2
+ 825              	PIControlBlock:
+ 826 0000 00000000 		.space	92
+ 826      00000000 
+ 826      00000000 
+ARM GAS  /tmp/cciZBHph.s 			page 24
+
+
+ 826      00000000 
+ 826      00000000 
+ 827              		.global	PIBuffer
+ 828              		.section	.bss.PIBuffer,"aw",%nobits
+ 829              		.align	2
+ 832              	PIBuffer:
+ 833 0000 00000000 		.space	1024
+ 833      00000000 
+ 833      00000000 
+ 833      00000000 
+ 833      00000000 
+ 834              		.global	PIHandle
+ 835              		.section	.bss.PIHandle,"aw",%nobits
+ 836              		.align	2
+ 839              	PIHandle:
+ 840 0000 00000000 		.space	4
+ 841              		.global	defaultTask_attributes
+ 842              		.section	.rodata.str1.4
+ 843 000f 00       		.align	2
+ 844              	.LC2:
+ 845 0010 64656661 		.ascii	"defaultTask\000"
+ 845      756C7454 
+ 845      61736B00 
+ 846              		.section	.rodata.defaultTask_attributes,"a"
+ 847              		.align	2
+ 850              	defaultTask_attributes:
+ 851 0000 10000000 		.word	.LC2
+ 852 0004 00000000 		.space	16
+ 852      00000000 
+ 852      00000000 
+ 852      00000000 
+ 853 0014 00020000 		.word	512
+ 854 0018 08000000 		.word	8
+ 855 001c 00000000 		.space	8
+ 855      00000000 
+ 856              		.global	defaultTaskHandle
+ 857              		.section	.bss.defaultTaskHandle,"aw",%nobits
+ 858              		.align	2
+ 861              	defaultTaskHandle:
+ 862 0000 00000000 		.space	4
+ 863              		.global	conveyor_pi
+ 864              		.section	.data.conveyor_pi,"aw"
+ 865              		.align	2
+ 868              	conveyor_pi:
+ 869 0000 00007041 		.word	1097859072
+ 870 0004 0000B442 		.word	1119092736
+ 871 0008 0AD7233C 		.word	1008981770
+ 872 000c 00007A44 		.word	1148846080
+ 873 0010 00000000 		.word	0
+ 874 0014 00000000 		.word	0
+ 875              		.global	current_speed
+ 876              		.section	.bss.current_speed,"aw",%nobits
+ 877              		.align	2
+ 880              	current_speed:
+ 881 0000 00000000 		.space	4
+ 882              		.global	str_indx
+ 883              		.section	.bss.str_indx,"aw",%nobits
+ARM GAS  /tmp/cciZBHph.s 			page 25
+
+
+ 884              		.align	2
+ 887              	str_indx:
+ 888 0000 00000000 		.space	4
+ 889              		.global	str_buf
+ 890              		.section	.bss.str_buf,"aw",%nobits
+ 891              		.align	2
+ 894              	str_buf:
+ 895 0000 00000000 		.space	16
+ 895      00000000 
+ 895      00000000 
+ 895      00000000 
+ 896              		.global	rx_dma_buffer
+ 897              		.section	.bss.rx_dma_buffer,"aw",%nobits
+ 898              		.align	2
+ 901              	rx_dma_buffer:
+ 902 0000 00000000 		.space	32
+ 902      00000000 
+ 902      00000000 
+ 902      00000000 
+ 902      00000000 
+ 903              		.global	new_uart_data_ready
+ 904              		.section	.bss.new_uart_data_ready,"aw",%nobits
+ 907              	new_uart_data_ready:
+ 908 0000 00       		.space	1
+ 909              		.global	safe_buffer
+ 910              		.section	.bss.safe_buffer,"aw",%nobits
+ 911              		.align	2
+ 914              	safe_buffer:
+ 915 0000 00000000 		.space	16
+ 915      00000000 
+ 915      00000000 
+ 915      00000000 
+ 916              		.text
+ 917              	.Letext0:
+ 918              		.file 2 "/usr/lib/gcc/arm-none-eabi/13.2.1/include/stdint.h"
+ 919              		.file 3 "Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F/portmacro.h"
+ 920              		.file 4 "Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h"
+ 921              		.file 5 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f401xc.h"
+ 922              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h"
+ 923              		.file 7 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h"
+ 924              		.file 8 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h"
+ 925              		.file 9 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h"
+ 926              		.file 10 "Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os2.h"
+ 927              		.file 11 "Core/Inc/usart.h"
+ 928              		.file 12 "Core/Inc/modbus_slave.h"
+ 929              		.file 13 "Core/Inc/tim.h"
+ 930              		.file 14 "/usr/include/newlib/string.h"
+ 931              		.file 15 "/usr/include/newlib/stdlib.h"
+ARM GAS  /tmp/cciZBHph.s 			page 26
 
 
 DEFINED SYMBOLS
                             *ABS*:00000000 freertos.c
-     /tmp/cc7OOElq.s:21     .text.StartDefaultTask:00000000 $t
-     /tmp/cc7OOElq.s:27     .text.StartDefaultTask:00000000 StartDefaultTask
-     /tmp/cc7OOElq.s:56     .text.PI_Update:00000000 $t
-     /tmp/cc7OOElq.s:62     .text.PI_Update:00000000 PI_Update
-     /tmp/cc7OOElq.s:158    .rodata.StartTask02.str1.4:00000000 $d
-     /tmp/cc7OOElq.s:163    .text.StartTask02:00000000 $t
-     /tmp/cc7OOElq.s:169    .text.StartTask02:00000000 StartTask02
-     /tmp/cc7OOElq.s:463    .text.StartTask02:00000124 $d
-     /tmp/cc7OOElq.s:543    .bss.prev_reset_state.0:00000000 prev_reset_state.0
-     /tmp/cc7OOElq.s:650    .data.conveyor_pi:00000000 conveyor_pi
-     /tmp/cc7OOElq.s:475    .text.MX_FREERTOS_Init:00000000 $t
-     /tmp/cc7OOElq.s:481    .text.MX_FREERTOS_Init:00000000 MX_FREERTOS_Init
-     /tmp/cc7OOElq.s:527    .text.MX_FREERTOS_Init:00000030 $d
-     /tmp/cc7OOElq.s:632    .rodata.defaultTask_attributes:00000000 defaultTask_attributes
-     /tmp/cc7OOElq.s:643    .bss.defaultTaskHandle:00000000 defaultTaskHandle
-     /tmp/cc7OOElq.s:593    .rodata.PI_attributes:00000000 PI_attributes
-     /tmp/cc7OOElq.s:621    .bss.PIHandle:00000000 PIHandle
-     /tmp/cc7OOElq.s:554    .rodata.ModbusTask_attributes:00000000 ModbusTask_attributes
-     /tmp/cc7OOElq.s:582    .bss.ModbusTaskHandle:00000000 ModbusTaskHandle
-     /tmp/cc7OOElq.s:540    .bss.prev_reset_state.0:00000000 $d
-     /tmp/cc7OOElq.s:547    .rodata.str1.4:00000000 $d
-     /tmp/cc7OOElq.s:551    .rodata.ModbusTask_attributes:00000000 $d
-     /tmp/cc7OOElq.s:568    .bss.ModbusTaskControlBlock:00000000 ModbusTaskControlBlock
-     /tmp/cc7OOElq.s:575    .bss.ModbusTaskBuffer:00000000 ModbusTaskBuffer
-     /tmp/cc7OOElq.s:565    .bss.ModbusTaskControlBlock:00000000 $d
-     /tmp/cc7OOElq.s:572    .bss.ModbusTaskBuffer:00000000 $d
-     /tmp/cc7OOElq.s:579    .bss.ModbusTaskHandle:00000000 $d
-     /tmp/cc7OOElq.s:590    .rodata.PI_attributes:00000000 $d
-     /tmp/cc7OOElq.s:607    .bss.PIControlBlock:00000000 PIControlBlock
-     /tmp/cc7OOElq.s:614    .bss.PIBuffer:00000000 PIBuffer
-     /tmp/cc7OOElq.s:604    .bss.PIControlBlock:00000000 $d
-     /tmp/cc7OOElq.s:611    .bss.PIBuffer:00000000 $d
-     /tmp/cc7OOElq.s:618    .bss.PIHandle:00000000 $d
-     /tmp/cc7OOElq.s:629    .rodata.defaultTask_attributes:00000000 $d
-     /tmp/cc7OOElq.s:640    .bss.defaultTaskHandle:00000000 $d
-     /tmp/cc7OOElq.s:647    .data.conveyor_pi:00000000 $d
+     /tmp/cciZBHph.s:21     .text.StartDefaultTask:00000000 $t
+     /tmp/cciZBHph.s:27     .text.StartDefaultTask:00000000 StartDefaultTask
+     /tmp/cciZBHph.s:56     .text.PI_Update:00000000 $t
+     /tmp/cciZBHph.s:62     .text.PI_Update:00000000 PI_Update
+     /tmp/cciZBHph.s:147    .text.StartTask02:00000000 $t
+     /tmp/cciZBHph.s:153    .text.StartTask02:00000000 StartTask02
+     /tmp/cciZBHph.s:426    .text.StartTask02:00000110 $d
+     /tmp/cciZBHph.s:901    .bss.rx_dma_buffer:00000000 rx_dma_buffer
+     /tmp/cciZBHph.s:868    .data.conveyor_pi:00000000 conveyor_pi
+     /tmp/cciZBHph.s:914    .bss.safe_buffer:00000000 safe_buffer
+     /tmp/cciZBHph.s:880    .bss.current_speed:00000000 current_speed
+     /tmp/cciZBHph.s:907    .bss.new_uart_data_ready:00000000 new_uart_data_ready
+     /tmp/cciZBHph.s:761    .bss.prev_reset_state.0:00000000 prev_reset_state.0
+     /tmp/cciZBHph.s:442    .text.MX_FREERTOS_Init:00000000 $t
+     /tmp/cciZBHph.s:448    .text.MX_FREERTOS_Init:00000000 MX_FREERTOS_Init
+     /tmp/cciZBHph.s:499    .text.MX_FREERTOS_Init:00000038 $d
+     /tmp/cciZBHph.s:850    .rodata.defaultTask_attributes:00000000 defaultTask_attributes
+     /tmp/cciZBHph.s:861    .bss.defaultTaskHandle:00000000 defaultTaskHandle
+     /tmp/cciZBHph.s:811    .rodata.PI_attributes:00000000 PI_attributes
+     /tmp/cciZBHph.s:839    .bss.PIHandle:00000000 PIHandle
+     /tmp/cciZBHph.s:772    .rodata.ModbusTask_attributes:00000000 ModbusTask_attributes
+     /tmp/cciZBHph.s:800    .bss.ModbusTaskHandle:00000000 ModbusTaskHandle
+     /tmp/cciZBHph.s:513    .text.HAL_UARTEx_RxEventCallback:00000000 $t
+     /tmp/cciZBHph.s:519    .text.HAL_UARTEx_RxEventCallback:00000000 HAL_UARTEx_RxEventCallback
+     /tmp/cciZBHph.s:677    .text.HAL_UARTEx_RxEventCallback:00000084 $d
+     /tmp/cciZBHph.s:887    .bss.str_indx:00000000 str_indx
+     /tmp/cciZBHph.s:894    .bss.str_buf:00000000 str_buf
+     /tmp/cciZBHph.s:689    .text.HAL_UART_ErrorCallback:00000000 $t
+     /tmp/cciZBHph.s:695    .text.HAL_UART_ErrorCallback:00000000 HAL_UART_ErrorCallback
+     /tmp/cciZBHph.s:751    .text.HAL_UART_ErrorCallback:0000002c $d
+     /tmp/cciZBHph.s:758    .bss.prev_reset_state.0:00000000 $d
+     /tmp/cciZBHph.s:765    .rodata.str1.4:00000000 $d
+     /tmp/cciZBHph.s:769    .rodata.ModbusTask_attributes:00000000 $d
+     /tmp/cciZBHph.s:786    .bss.ModbusTaskControlBlock:00000000 ModbusTaskControlBlock
+     /tmp/cciZBHph.s:793    .bss.ModbusTaskBuffer:00000000 ModbusTaskBuffer
+     /tmp/cciZBHph.s:783    .bss.ModbusTaskControlBlock:00000000 $d
+     /tmp/cciZBHph.s:790    .bss.ModbusTaskBuffer:00000000 $d
+     /tmp/cciZBHph.s:797    .bss.ModbusTaskHandle:00000000 $d
+     /tmp/cciZBHph.s:808    .rodata.PI_attributes:00000000 $d
+     /tmp/cciZBHph.s:825    .bss.PIControlBlock:00000000 PIControlBlock
+     /tmp/cciZBHph.s:832    .bss.PIBuffer:00000000 PIBuffer
+     /tmp/cciZBHph.s:822    .bss.PIControlBlock:00000000 $d
+     /tmp/cciZBHph.s:829    .bss.PIBuffer:00000000 $d
+     /tmp/cciZBHph.s:836    .bss.PIHandle:00000000 $d
+     /tmp/cciZBHph.s:847    .rodata.defaultTask_attributes:00000000 $d
+     /tmp/cciZBHph.s:858    .bss.defaultTaskHandle:00000000 $d
+     /tmp/cciZBHph.s:865    .data.conveyor_pi:00000000 $d
+     /tmp/cciZBHph.s:877    .bss.current_speed:00000000 $d
+     /tmp/cciZBHph.s:884    .bss.str_indx:00000000 $d
+     /tmp/cciZBHph.s:891    .bss.str_buf:00000000 $d
+     /tmp/cciZBHph.s:898    .bss.rx_dma_buffer:00000000 $d
+     /tmp/cciZBHph.s:908    .bss.new_uart_data_ready:00000000 $d
+     /tmp/cciZBHph.s:911    .bss.safe_buffer:00000000 $d
 
 UNDEFINED SYMBOLS
+ARM GAS  /tmp/cciZBHph.s 			page 27
+
+
 MX_USB_DEVICE_Init
 osDelay
-__aeabi_f2d
+HAL_UARTEx_ReceiveToIdle_DMA
 osKernelGetTickCount
 strtof
+vPortEnterCritical
+vPortExitCritical
 osDelayUntil
-snprintf
-HAL_UART_Transmit
-HAL_UART_Receive
 huart1
 usRegHoldingBuf
+htim3
 osThreadNew
+HAL_TIM_PWM_Start
 StartModbusTask
+strcpy
